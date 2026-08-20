@@ -1,0 +1,10 @@
+export type CouponType = "PROMOTIONAL" | "EXCHANGE" ;
+
+export interface Coupon {
+    id: number;
+    couponCode: string;
+    type: CouponType;
+    expirationDate: string;
+    isUsed: boolean;
+    value: number;
+}
