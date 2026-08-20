@@ -42,6 +42,7 @@ function Catalog() {
 
   return (
     <body className={catalogStyles.catalogBody}>
+      <h3 className={catalogStyles.catalogTitle}>Catálogo</h3>
     <div className={catalogStyles.catalog}>
       <input
         className={catalogStyles.searchInput}
