@@ -1,0 +1,54 @@
+.loginPage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+}
+
+.loginCard {
+  background-color: white;
+  border: 1px solid #1B4965;
+  border-radius: 8px;
+  padding: 40px;
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.loginTitle {
+  font-size: 28px;
+  font-weight: bold;
+  color: #3E2A20;
+  text-align: center;
+  margin: 0 0 8px;
+}
+
+.loginInput {
+  padding: 10px 14px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 14px  ;
+  background-color: #F5EFE0;
+  outline: none;
+  color: #3E2A20;
+  font-weight: 550;
+
+}
+
+.loginButton {
+  padding: 12px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.loginButton:hover {
+  background-color: #10303F;
+}
