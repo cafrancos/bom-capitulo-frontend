@@ -10,7 +10,8 @@
   width: 100%;
   max-width: 400px;
   padding: 10px 14px;
-  border: 1px solid #1B4965;
+  background-color: #F5EFE0;
+  border: 3px solid #1B4965;
   border-radius: 6px;
   font-size: 14px;
   margin-bottom: 16px;
@@ -101,3 +102,20 @@ body {
   color: #3e2020;
   margin: 30px 4px;
 }
+
+.modalGrid {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.modalGrid > div {
+  background-color: #1B4965;
+  color: #F5EFE0;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+
+

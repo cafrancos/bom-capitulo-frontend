@@ -3,6 +3,9 @@ import { mockPricingGroups } from "../mocks/princingGroup";
 import { mockStockEntries } from "../mocks/stockEntry";
 import { useState } from "react";
 import catalogStyles from "../styles/catalog.module.css";
+import { useCart } from "../hooks/useCart";
+import { mockStock } from "../mocks/stock";
+
 
 function calculatePrice(bookId: number): number {
   const book = mockBooks.find(book => book.id === bookId);
@@ -28,6 +31,9 @@ function calculatePrice(bookId: number): number {
 }
 
 function Catalog() {
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
+  const { addToCart } = useCart();
   const categories = Array.from(new Set(mockBooks.map(book => book.category)));
   const [category, setCategory] = useState<string>("Todas");
   const [query, setQuery] = useState('');
@@ -41,47 +47,79 @@ function Catalog() {
   });
 
   return (
-    <body className={catalogStyles.catalogBody}>
+    
+    <div className={catalogStyles.catalogBody}>
       <h3 className={catalogStyles.catalogTitle}>Catálogo</h3>
-    <div className={catalogStyles.catalog}>
-      <input
-        className={catalogStyles.searchInput}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Pesquisar por título, autor ou categoria"
-      />
+      {confirmationMessage && (
+        <div className={catalogStyles.modalGrid}>
+          <div>{confirmationMessage}</div>
+        </div>
+      )}
 
-      <div className={catalogStyles.categoryFilters}>
-        <button
-          className={`${catalogStyles.categoryButton} ${category === "Todas" ? catalogStyles.categoryButtonActive : ""}`}
-          onClick={() => setCategory("Todas")}
-        >
-          Todas
-        </button>
-        {categories.map(cat => (
+        
+
+      <div className={catalogStyles.catalog}>
+        <input
+          className={catalogStyles.searchInput}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Pesquisar por título, autor ou categoria"
+        />
+
+        <div className={catalogStyles.categoryFilters}>
           <button
-            key={cat}
-            className={`${catalogStyles.categoryButton} ${category === cat ? catalogStyles.categoryButtonActive : ""}`}
-            onClick={() => setCategory(cat)}
+            className={`${catalogStyles.categoryButton} ${category === "Todas" ? catalogStyles.categoryButtonActive : ""}`}
+            onClick={() => setCategory("Todas")}
           >
-            {cat}
+            Todas
           </button>
-        ))}
-      </div>
+          {categories.map(cat => (
+            <button
+              key={cat}
+              className={`${catalogStyles.categoryButton} ${category === cat ? catalogStyles.categoryButtonActive : ""}`}
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
 
-      <div className={catalogStyles.bookGrid}>
-        {filteredBooks.map(book => (
-          <div className={catalogStyles.bookCard} key={book.id}>
-            <h3 className={catalogStyles.bookTitle}>{book.title}</h3>
-            <p className={catalogStyles.bookPrice}>Preço: ${calculatePrice(book.id).toFixed(2)}</p>
-            <p className={catalogStyles.bookInfo}>Autor: {book.author}</p>
-            <p className={catalogStyles.bookInfo}>Categoria: {book.category}</p>
-          </div>
-        ))}
+        <div className={catalogStyles.bookGrid}>
+          {filteredBooks.map(book => {
+            const stock = mockStock.find(s => s.bookId === book.id);
+            const maxQuantity = stock ? stock.quantityAvailable : 0;
+            const selectedQuantity = quantities[book.id] || 1;
+
+            return (
+              <div className={catalogStyles.bookCard} key={book.id}>
+                <h3 className={catalogStyles.bookTitle}>{book.title}</h3>
+                <p className={catalogStyles.bookPrice}>Preço: R${calculatePrice(book.id).toFixed(2)}</p>
+                <p className={catalogStyles.bookInfo}>Autor: {book.author}</p>
+                <p className={catalogStyles.bookInfo}>Categoria: {book.category}</p>
+                <select
+                  value={selectedQuantity}
+                  onChange={(e) => setQuantities({ ...quantities, [book.id]: Number(e.target.value) })}
+                >
+                  {Array.from({ length: maxQuantity }, (_, i) => i + 1).map(num => (
+                    <option key={num} value={num}>{num}</option>
+                  ))}
+                </select>
+                <button onClick={() => {
+                  addToCart(book.id, selectedQuantity);
+                  setConfirmationMessage(`"${book.title}" adicionado ao carrinho!`);
+                  setTimeout(() => {
+                    setConfirmationMessage(null);
+                  }, 3000);
+                }}>
+                  Adicionar ao carrinho
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
-    </body>
   );
-}   
+}
 
 export default Catalog;
