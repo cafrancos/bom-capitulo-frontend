@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import loginStyles from "../styles/Login.module.css";
 import type { UserType } from "../types/login/User";
+import Register from "./Register";
 
 function Login() {
     const [email, setEmail] = useState("");
@@ -18,6 +19,11 @@ function Login() {
         }
 
         navigate("/catalog");
+    }
+
+    function handleRegister() {
+        
+        navigate("/cadastro");
     }
 
     return (
@@ -43,7 +49,7 @@ function Login() {
                 </select>
 
                 {userType === "Customer" && (
-                    <button className={loginStyles.loginButton}>
+                    <button className={loginStyles.loginButton} onClick={handleRegister}>
                         Não possui conta? Clique aqui para se cadastrar.
                     </button>
                 )}

@@ -68,7 +68,7 @@ function Cart() {
         })}
       </div>
       {items.length > 0 && (
-        <p className={cartStyles.totalPrice}>Total: ${total.toFixed(2)}</p>
+        <p className={cartStyles.totalPrice}>Total: R${total.toFixed(2)}</p>
       )}
 
       {items.length > 0 && (

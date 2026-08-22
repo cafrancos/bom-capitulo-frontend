@@ -18,7 +18,8 @@ function App() {
   
   return (
     <div>
-      {location.pathname !== "/" && <Navbar />}
+      
+      {location.pathname !== "/" && location.pathname !== "/cadastro" && <Navbar />}
       <Routes>
         
         <Route path="/catalog" element={<Catalog />} />
@@ -31,6 +32,7 @@ function App() {
         <Route path="/" element={<Login />} />
         <Route path="/pedido/:id" element={<Order />} />
         <Route path="/meus-pedidos" element={<MyOrders />} />
+        <Route path='/registro' element ={<Register/>}/>
       </Routes>
     </div>
   );

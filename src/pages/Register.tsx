@@ -1,2 +1,257 @@
-function Register(){return <div>Register</div>;}
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import styles from "../styles/register.module.css";
+
+function Register() {
+  // dados pessoais
+  const [personal, setPersonal] = useState({
+    gender: "",
+    name: "",
+    birthDate: "",
+    cpf: "",
+    email: "",
+  });
+
+  // telefone
+  const [phone, setPhone] = useState({
+    type: "",
+    areaCode: "",
+    number: "",
+  });
+
+  // senha
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // endereço residencial
+  const [residentialAddress, setResidentialAddress] = useState({
+    identifierName: "Residencial",
+    residenceType: "",
+    streetType: "",
+    street: "",
+    number: "",
+    complement: "",
+    neighborhood: "",
+    city: "",
+    state: "",
+    country: "Brasil",
+    zipCode: "",
+    notes: "",
+  });
+
+  // endereço de entrega
+  const [sameAsResidential, setSameAsResidential] = useState(false);
+  const [deliveryAddress, setDeliveryAddress] = useState({
+    identifierName: "Entrega",
+    residenceType: "",
+    streetType: "",
+    street: "",
+    number: "",
+    complement: "",
+    neighborhood: "",
+    city: "",
+    state: "",
+    country: "Brasil",
+    zipCode: "",
+    notes: "",
+  });
+
+  // feedback
+  const [error, setError] = useState<string | null>(null);
+  const [clientCode, setClientCode] = useState<string | null>(null);
+
+  // quando marca/desmarca o checkbox de "mesmo endereço"
+  function handleSameAddress(checked: boolean) {
+    setSameAsResidential(checked);
+    if (checked) {
+      setDeliveryAddress({
+        ...residentialAddress,
+        identifierName: "Entrega",
+      });
+    }
+  }
+
+  // validação de senha forte (RNF0031)
+  function isStrongPassword(pwd: string): boolean {
+    if (pwd.length < 8) return false;
+    if (!/[A-Z]/.test(pwd)) return false;
+    if (!/[a-z]/.test(pwd)) return false;
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"|,.<>\/?]/.test(pwd)) return false;
+    return true;
+  }
+
+  function handleRegister() {
+    // validação de campos obrigatórios (RN0026)
+    if (!personal.gender || !personal.name || !personal.birthDate || !personal.cpf || !personal.email) {
+      setError("Preencha todos os dados pessoais obrigatórios.");
+      return;
+    }
+
+    if (!phone.type || !phone.areaCode || !phone.number) {
+      setError("Preencha todos os campos do telefone.");
+      return;
+    }
+
+    // validação de senha forte (RNF0031)
+    if (!isStrongPassword(password)) {
+      setError("A senha deve ter no mínimo 8 caracteres, letras maiúsculas e minúsculas, e caracteres especiais.");
+      return;
+    }
+
+    // confirmação de senha (RNF0032)
+    if (password !== confirmPassword) {
+      setError("As senhas não coincidem.");
+      return;
+    }
+
+    // validação do endereço residencial (RN0023)
+    if (!residentialAddress.residenceType || !residentialAddress.streetType || !residentialAddress.street ||
+        !residentialAddress.number || !residentialAddress.neighborhood || !residentialAddress.zipCode ||
+        !residentialAddress.city || !residentialAddress.state || !residentialAddress.country) {
+      setError("Preencha todos os campos obrigatórios do endereço residencial.");
+      return;
+    }
+
+    // validação do endereço de entrega (RN0022)
+    if (!sameAsResidential) {
+      if (!deliveryAddress.residenceType || !deliveryAddress.streetType || !deliveryAddress.street ||
+          !deliveryAddress.number || !deliveryAddress.neighborhood || !deliveryAddress.zipCode ||
+          !deliveryAddress.city || !deliveryAddress.state || !deliveryAddress.country) {
+        setError("Preencha todos os campos obrigatórios do endereço de entrega.");
+        return;
+      }
+    }
+
+    // tudo ok — gera código do cliente (RNF0035)
+    setError(null);
+    const code = "CLI-" + Date.now().toString().slice(-6);
+    setClientCode(code);
+  }
+
+  return (
+    <div className={styles.registerPage}>
+      <h3 className={styles.registerTitle}>Cadastro de Cliente</h3>
+
+      {/* DADOS PESSOAIS */}
+      <h4 className={styles.sectionTitle}>Dados Pessoais</h4>
+      <div className={styles.formGrid}>
+        <select className={styles.formSelect} value={personal.gender} onChange={(e) => setPersonal({ ...personal, gender: e.target.value })}>
+          <option value="">Selecione o gênero</option>
+          <option value="Masculino">Masculino</option>
+          <option value="Feminino">Feminino</option>
+          <option value="Outro">Outro</option>
+        </select>
+        <input className={styles.formInput} placeholder="Nome completo" value={personal.name} onChange={(e) => setPersonal({ ...personal, name: e.target.value })} />
+        <input className={styles.formInput} type="date" placeholder="Data de nascimento" value={personal.birthDate} onChange={(e) => setPersonal({ ...personal, birthDate: e.target.value })} />
+        <input className={styles.formInput} placeholder="CPF" value={personal.cpf} onChange={(e) => setPersonal({ ...personal, cpf: e.target.value })} />
+        <input className={`${styles.formInput} ${styles.formGridFull}`} type="email" placeholder="E-mail" value={personal.email} onChange={(e) => setPersonal({ ...personal, email: e.target.value })} />
+      </div>
+
+      {/* TELEFONE */}
+      <h4 className={styles.sectionTitle}>Telefone</h4>
+      <div className={styles.formGrid}>
+        <select className={styles.formSelect} value={phone.type} onChange={(e) => setPhone({ ...phone, type: e.target.value })}>
+          <option value="">Tipo</option>
+          <option value="Celular">Celular</option>
+          <option value="Residencial">Residencial</option>
+          <option value="Comercial">Comercial</option>
+        </select>
+        <input className={styles.formInput} placeholder="DDD" value={phone.areaCode} onChange={(e) => setPhone({ ...phone, areaCode: e.target.value })} />
+        <input className={styles.formInput} placeholder="Número" value={phone.number} onChange={(e) => setPhone({ ...phone, number: e.target.value })} />
+      </div>
+
+      {/* SENHA */}
+      <h4 className={styles.sectionTitle}>Senha</h4>
+      <div className={styles.formGrid}>
+        <div>
+          <input className={styles.formInput} type="password" placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <p className={styles.passwordHint}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
+        </div>
+        <input className={styles.formInput} type="password" placeholder="Confirmar senha" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+      </div>
+
+      {/* ENDEREÇO RESIDENCIAL */}
+      <h4 className={styles.sectionTitle}>Endereço Residencial</h4>
+      <div className={styles.formGrid}>
+        <select className={styles.formSelect} value={residentialAddress.residenceType} onChange={(e) => setResidentialAddress({ ...residentialAddress, residenceType: e.target.value })}>
+          <option value="">Tipo de residência</option>
+          <option value="Casa">Casa</option>
+          <option value="Apartamento">Apartamento</option>
+          <option value="Condomínio">Condomínio</option>
+          <option value="Outro">Outro</option>
+        </select>
+        <select className={styles.formSelect} value={residentialAddress.streetType} onChange={(e) => setResidentialAddress({ ...residentialAddress, streetType: e.target.value })}>
+          <option value="">Tipo logradouro</option>
+          <option value="Rua">Rua</option>
+          <option value="Avenida">Avenida</option>
+          <option value="Travessa">Travessa</option>
+          <option value="Alameda">Alameda</option>
+        </select>
+        <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Logradouro" value={residentialAddress.street} onChange={(e) => setResidentialAddress({ ...residentialAddress, street: e.target.value })} />
+        <input className={styles.formInput} placeholder="Número" value={residentialAddress.number} onChange={(e) => setResidentialAddress({ ...residentialAddress, number: e.target.value })} />
+        <input className={styles.formInput} placeholder="Complemento (opcional)" value={residentialAddress.complement} onChange={(e) => setResidentialAddress({ ...residentialAddress, complement: e.target.value })} />
+        <input className={styles.formInput} placeholder="Bairro" value={residentialAddress.neighborhood} onChange={(e) => setResidentialAddress({ ...residentialAddress, neighborhood: e.target.value })} />
+        <input className={styles.formInput} placeholder="CEP" value={residentialAddress.zipCode} onChange={(e) => setResidentialAddress({ ...residentialAddress, zipCode: e.target.value })} />
+        <input className={styles.formInput} placeholder="Cidade" value={residentialAddress.city} onChange={(e) => setResidentialAddress({ ...residentialAddress, city: e.target.value })} />
+        <input className={styles.formInput} placeholder="Estado" value={residentialAddress.state} onChange={(e) => setResidentialAddress({ ...residentialAddress, state: e.target.value })} />
+        <input className={styles.formInput} placeholder="País" value={residentialAddress.country} onChange={(e) => setResidentialAddress({ ...residentialAddress, country: e.target.value })} />
+        <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Observações (opcional)" value={residentialAddress.notes} onChange={(e) => setResidentialAddress({ ...residentialAddress, notes: e.target.value })} />
+      </div>
+
+      {/* ENDEREÇO DE ENTREGA */}
+      <h4 className={styles.sectionTitle}>Endereço de Entrega</h4>
+      <label className={styles.checkboxLabel}>
+        <input type="checkbox" checked={sameAsResidential} onChange={(e) => handleSameAddress(e.target.checked)} />
+        Usar o mesmo endereço residencial para entrega
+      </label>
+
+      {!sameAsResidential && (
+        <div className={styles.formGrid}>
+          <select className={styles.formSelect} value={deliveryAddress.residenceType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, residenceType: e.target.value })}>
+            <option value="">Tipo de residência</option>
+            <option value="Casa">Casa</option>
+            <option value="Apartamento">Apartamento</option>
+            <option value="Condomínio">Condomínio</option>
+            <option value="Outro">Outro</option>
+          </select>
+          <select className={styles.formSelect} value={deliveryAddress.streetType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, streetType: e.target.value })}>
+            <option value="">Tipo logradouro</option>
+            <option value="Rua">Rua</option>
+            <option value="Avenida">Avenida</option>
+            <option value="Travessa">Travessa</option>
+            <option value="Alameda">Alameda</option>
+          </select>
+          <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Logradouro" value={deliveryAddress.street} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, street: e.target.value })} />
+          <input className={styles.formInput} placeholder="Número" value={deliveryAddress.number} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, number: e.target.value })} />
+          <input className={styles.formInput} placeholder="Complemento (opcional)" value={deliveryAddress.complement} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, complement: e.target.value })} />
+          <input className={styles.formInput} placeholder="Bairro" value={deliveryAddress.neighborhood} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, neighborhood: e.target.value })} />
+          <input className={styles.formInput} placeholder="CEP" value={deliveryAddress.zipCode} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, zipCode: e.target.value })} />
+          <input className={styles.formInput} placeholder="Cidade" value={deliveryAddress.city} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, city: e.target.value })} />
+          <input className={styles.formInput} placeholder="Estado" value={deliveryAddress.state} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, state: e.target.value })} />
+          <input className={styles.formInput} placeholder="País" value={deliveryAddress.country} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, country: e.target.value })} />
+          <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Observações (opcional)" value={deliveryAddress.notes} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, notes: e.target.value })} />
+        </div>
+      )}
+
+      {/* ERROS E AÇÕES */}
+      {error && <p className={styles.errorMessage}>{error}</p>}
+
+      {clientCode && (
+        <div>
+          <p className={styles.successMessage}>Cadastro realizado com sucesso!</p>
+          <div className={styles.clientCode}>Seu código de cliente: {clientCode}</div>
+        </div>
+      )}
+
+      {!clientCode && (
+        <button className={styles.registerButton} onClick={handleRegister}>
+          Cadastrar
+        </button>
+      )}
+
+      <Link to="/" className={styles.backLink}>Voltar ao login</Link>
+    </div>
+  );
+}
+
 export default Register;

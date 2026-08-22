@@ -7,7 +7,7 @@ export const mockCoupons: Coupon[]=[
         type: "PROMOTIONAL",
         expirationDate: "30/08/2026",
         isUsed: false,
-        value:15
+        couponValue: 15
     },
 
     {
@@ -16,7 +16,7 @@ export const mockCoupons: Coupon[]=[
         type: "PROMOTIONAL",
         expirationDate: "30/08/2026",
         isUsed: false,
-        value:30
+        couponValue: 30
     },
 
     {
@@ -25,7 +25,7 @@ export const mockCoupons: Coupon[]=[
         type: "PROMOTIONAL",
         expirationDate: "30/08/2026",
         isUsed: true,
-        value:10
+        couponValue: 10
     }
 
 ]

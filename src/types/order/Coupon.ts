@@ -6,5 +6,5 @@ export interface Coupon {
     type: CouponType;
     expirationDate: string;
     isUsed: boolean;
-    value: number;
+    couponValue: number;
 }

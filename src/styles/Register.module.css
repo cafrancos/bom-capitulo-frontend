@@ -1,0 +1,123 @@
+.registerPage {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+}
+
+.registerTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: #3E2A20;
+  margin: 20px 0;
+}
+
+.sectionTitle {
+  font-size: 20px;
+  font-weight: bold;
+  color: #1B4965;
+  margin: 24px 0 12px;
+  border-bottom: 2px solid #1B4965;
+  padding-bottom: 6px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.formGridFull {
+  grid-column: 1 / -1;
+}
+
+.formInput {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #F5EFE0;
+  color: #3E2A20;
+  font-weight: 500;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.formSelect {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #F5EFE0;
+  color: #3E2A20;
+  font-weight: 500;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #3E2A20;
+}
+
+.registerButton {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 24px;
+}
+
+.registerButton:hover {
+  background-color: #10303F;
+}
+
+.errorMessage {
+  color: #c0240f;
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.successMessage {
+  color: #1B4965;
+  font-size: 14px;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.clientCode {
+  background-color: #1B4965;
+  color: #F5EFE0;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+  margin-top: 12px;
+}
+
+.passwordHint {
+  font-size: 12px;
+  color: #5A4436;
+  margin-top: 4px;
+}
+
+.backLink {
+  display: inline-block;
+  margin-top: 16px;
+  color: #1B4965;
+  font-size: 14px;
+  text-decoration: underline;
+}
