@@ -8,9 +8,8 @@ function Navbar(){
 
     return(
         <nav className={navbarStyles.navbar}>
-            <Link className={navbarStyles.navLink} to="/">Catálogo</Link>
+            <Link className={navbarStyles.navLink} to="/catalog">Catálogo</Link>
             <Link className={navbarStyles.navLink} to="/carrinho">Carrinho ({itemCount})</Link>
-            <Link className={navbarStyles.navLink} to="/login">Login</Link>
             <Link className={navbarStyles.navLink} to="/conta">Minha Conta</Link>
         </nav>
     )
