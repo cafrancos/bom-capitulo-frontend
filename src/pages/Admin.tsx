@@ -157,6 +157,15 @@ function Admin() {
         >
           Gráfico de Análise
         </button>
+
+        <button
+          className={styles.adminNavLink}
+          onClick={() => {
+            window.location.href = "/";
+          }}
+        >
+          Sair
+        </button>
       </div>
 
       <h3 className={styles.adminTitle}>Painel Administrativo</h3>

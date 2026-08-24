@@ -120,5 +120,39 @@ body {
   font-size: 14px;
 }
 
+.quantityControl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.quantityButton {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  background-color: #F5EFE0;
+  color: #1B4965;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quantityButton:hover {
+  background-color: #1B4965;
+  color: #F5EFE0;
+}
+
+.quantityValue {
+  font-size: 16px;
+  font-weight: bold;
+  color: #3E2A20;
+  min-width: 24px;
+  text-align: center;
+}
 
 

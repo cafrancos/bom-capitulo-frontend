@@ -303,3 +303,38 @@
 .backLink:hover {
   text-decoration: underline;
 }
+
+.quantityControl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.quantityButton {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  background-color: #F5EFE0;
+  color: #1B4965;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quantityButton:hover {
+  background-color: #1B4965;
+  color: #F5EFE0;
+}
+
+.quantityValue {
+  font-size: 14px solid #F5EFE0;
+  font-weight: bold;
+  color: #F5EFE0;
+  min-width: 20px;
+  text-align: center;
+}

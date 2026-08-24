@@ -9,7 +9,7 @@ export const mockStock: Stock[] = [
   {
     id: 2,
     bookId: 2,
-    quantityAvailable: 5
+    quantityAvailable: 10
   },
   {
     id: 3,

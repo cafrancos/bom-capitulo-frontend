@@ -46,7 +46,7 @@ function MyOrders() {
   const customerOrders = mockOrders.filter(o => o.customerId === customer.id);
   const [orders, setOrders] = useState(customerOrders);
 
-  // modal de confirmação simples (cancelar, confirmar recebimento, despacho)
+  // modal de confirmação simples
   const [showModal, setShowModal] = useState(false);
   const [modalAction, setModalAction] = useState<{
     orderId: number;
@@ -56,10 +56,11 @@ function MyOrders() {
     isDanger: boolean;
   } | null>(null);
 
-  // modal de troca (seleção de itens + justificativa)
+  // modal de troca
   const [showExchangeModal, setShowExchangeModal] = useState(false);
   const [exchangeOrderId, setExchangeOrderId] = useState<number | null>(null);
   const [selectedExchangeItems, setSelectedExchangeItems] = useState<number[]>([]);
+  const [exchangeQuantities, setExchangeQuantities] = useState<Record<number, number>>({});
   const [exchangeReason, setExchangeReason] = useState("");
 
   function openConfirmation(orderId: number, newStatus: OrderStatus, title: string, message: string, isDanger: boolean = false) {
@@ -81,6 +82,7 @@ function MyOrders() {
   function openExchangeModal(orderId: number) {
     setExchangeOrderId(orderId);
     setSelectedExchangeItems([]);
+    setExchangeQuantities({});
     setExchangeReason("");
     setShowExchangeModal(true);
   }
@@ -88,8 +90,12 @@ function MyOrders() {
   function toggleExchangeItem(itemId: number) {
     if (selectedExchangeItems.includes(itemId)) {
       setSelectedExchangeItems(selectedExchangeItems.filter(id => id !== itemId));
+      const newQtd = { ...exchangeQuantities };
+      delete newQtd[itemId];
+      setExchangeQuantities(newQtd);
     } else {
       setSelectedExchangeItems([...selectedExchangeItems, itemId]);
+      setExchangeQuantities({ ...exchangeQuantities, [itemId]: 1 });
     }
   }
 
@@ -149,7 +155,8 @@ function MyOrders() {
             Entrega: {order.deliveryAddress.streetType} {order.deliveryAddress.street}, {order.deliveryAddress.number} - {order.deliveryAddress.city}
           </p>
 
-          <p className={styles.orderTotal}>Total: R${order.totalAmount.toFixed(2)}</p>
+          <p className={styles.deliveryInfo}>Frete: R$20,00</p>
+          <p className={styles.orderTotal}>Total: R${(order.totalAmount + 20).toFixed(2)}</p>
 
           {order.exchangeReason && (
             <p className={styles.exchangeInfo}>Motivo da troca: {order.exchangeReason}</p>
@@ -214,21 +221,46 @@ function MyOrders() {
         </div>
       )}
 
-      {/* Modal de troca com seleção de itens */}
+      {/* Modal de troca com seleção de itens e quantidade */}
       {showExchangeModal && exchangeOrderId && (
         <div className={styles.modalOverlay}>
           <div className={styles.modal}>
             <h3>Solicitar troca</h3>
             <p>Selecione os itens que deseja trocar:</p>
             {orders.find(o => o.id === exchangeOrderId)?.orderItems.map(item => (
-              <label key={item.id} className={styles.exchangeItemLabel}>
-                <input
-                  type="checkbox"
-                  checked={selectedExchangeItems.includes(item.id)}
-                  onChange={() => toggleExchangeItem(item.id)}
-                />
-                {item.title} — Qtd: {item.quantity}
-              </label>
+              <div key={item.id} className={styles.exchangeItemLabel}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={selectedExchangeItems.includes(item.id)}
+                    onChange={() => toggleExchangeItem(item.id)}
+                  />
+                  {item.title} (máx: {item.quantity})
+                </label>
+                {selectedExchangeItems.includes(item.id) && (
+                  <div className={styles.quantityControl}>
+                    <button
+                      className={styles.quantityButton}
+                      onClick={() => {
+                        const current = exchangeQuantities[item.id] || 1;
+                        if (current > 1) setExchangeQuantities({ ...exchangeQuantities, [item.id]: current - 1 });
+                      }}
+                    >
+                      −
+                    </button>
+                    <span className={styles.quantityValue}>{exchangeQuantities[item.id] || 1}</span>
+                    <button
+                      className={styles.quantityButton}
+                      onClick={() => {
+                        const current = exchangeQuantities[item.id] || 1;
+                        if (current < item.quantity) setExchangeQuantities({ ...exchangeQuantities, [item.id]: current + 1 });
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
             <textarea
               className={styles.exchangeTextarea}

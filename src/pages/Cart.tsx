@@ -52,14 +52,25 @@ function Cart() {
               <p className={cartStyles.bookPrice}>Valor unitário: R${calculatePrice(item.bookId).toFixed(2)}</p>
               <p className= {cartStyles.quantity}>Quantidade: {item.quantity}</p>
               <p className={cartStyles.bookPrice}>Subtotal: R${(calculatePrice(item.bookId) * item.quantity).toFixed(2)}</p>
-              <select
-                value={item.quantity}
-                onChange={(e) => updateQuantity(item.bookId, Number(e.target.value))}
-              >
-                {Array.from({ length: maxQuantity }, (_, i) => i + 1).map(num => (
-                  <option key={num} value={num}>{num}</option>
-                ))}
-              </select>
+              <div className={cartStyles.quantityControl}>
+                <button
+                  className={cartStyles.quantityButton}
+                  onClick={() => {
+                    if (item.quantity > 1) updateQuantity(item.bookId, item.quantity - 1);
+                  }}
+                >
+                  −
+                </button>
+                <span className={cartStyles.quantityValue}>{item.quantity}</span>
+                <button
+                  className={cartStyles.quantityButton}
+                  onClick={() => {
+                    if (item.quantity < maxQuantity) updateQuantity(item.bookId, item.quantity + 1);
+                  }}
+                >
+                  +
+                </button>
+              </div>
               <button className={cartStyles.buyButton} onClick={() => removeFromCart(book.id)}>
                 Remover do carrinho
               </button>

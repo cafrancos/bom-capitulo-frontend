@@ -1,4 +1,5 @@
 import { useParams, Link } from "react-router-dom";
+import { useState } from "react";
 import { mockOrders } from "../mocks/order";
 import { mockCustomers } from "../mocks/customer";
 import type { OrderStatus } from "../types/order/OrderStatus";
@@ -43,8 +44,81 @@ function getStatusClass(status: OrderStatus): string {
 function Order() {
   const { id } = useParams();
   const orderId = Number(id);
-  const order = mockOrders.find(o => o.id === orderId);
+  const [orders, setOrders] = useState(mockOrders);
+  const order = orders.find(o => o.id === orderId);
   const customer = mockCustomers.find(c => c.id === order?.customerId);
+
+  // modal de confirmação simples
+  const [showModal, setShowModal] = useState(false);
+  const [modalAction, setModalAction] = useState<{
+    newStatus: OrderStatus;
+    title: string;
+    message: string;
+    isDanger: boolean;
+  } | null>(null);
+
+  // modal de troca
+  const [showExchangeModal, setShowExchangeModal] = useState(false);
+  const [selectedExchangeItems, setSelectedExchangeItems] = useState<number[]>([]);
+  const [exchangeQuantities, setExchangeQuantities] = useState<Record<number, number>>({});
+  const [exchangeReason, setExchangeReason] = useState("");
+
+  function openConfirmation(newStatus: OrderStatus, title: string, message: string, isDanger: boolean = false) {
+    setModalAction({ newStatus, title, message, isDanger });
+    setShowModal(true);
+  }
+
+  function handleConfirmAction() {
+    if (!modalAction) return;
+    setOrders(orders.map(o =>
+      o.id === orderId
+        ? { ...o, orderStatus: modalAction.newStatus }
+        : o
+    ));
+    setShowModal(false);
+    setModalAction(null);
+  }
+
+  function openExchangeModal() {
+    setSelectedExchangeItems([]);
+    setExchangeQuantities({});
+    setExchangeReason("");
+    setShowExchangeModal(true);
+  }
+
+  function toggleExchangeItem(itemId: number) {
+    if (selectedExchangeItems.includes(itemId)) {
+      setSelectedExchangeItems(selectedExchangeItems.filter(id => id !== itemId));
+      const newQtd = { ...exchangeQuantities };
+      delete newQtd[itemId];
+      setExchangeQuantities(newQtd);
+    } else {
+      setSelectedExchangeItems([...selectedExchangeItems, itemId]);
+      setExchangeQuantities({ ...exchangeQuantities, [itemId]: 1 });
+    }
+  }
+
+  function handleSubmitExchange() {
+    if (selectedExchangeItems.length === 0) {
+      alert("Selecione pelo menos um item para troca.");
+      return;
+    }
+    if (!exchangeReason.trim()) {
+      alert("Informe o motivo da troca.");
+      return;
+    }
+    setOrders(orders.map(o =>
+      o.id === orderId
+        ? {
+            ...o,
+            orderStatus: "EXCHANGE_REQUESTED" as OrderStatus,
+            exchangeItems: selectedExchangeItems,
+            exchangeReason: exchangeReason,
+          }
+        : o
+    ));
+    setShowExchangeModal(false);
+  }
 
   if (!order) {
     return (
@@ -98,7 +172,8 @@ function Order() {
           </p>
         ))}
 
-        <p className={styles.orderTotal}>Total: R${order.totalAmount.toFixed(2)}</p>
+        <p className={styles.deliveryInfo}>Frete: R$20,00</p>
+        <p className={styles.orderTotal}>Total: R${(order.totalAmount + 20).toFixed(2)}</p>
 
         {order.exchangeReason && (
           <div>
@@ -117,7 +192,122 @@ function Order() {
             )}
           </div>
         )}
+
+        <div className={styles.actionRow}>
+          {order.orderStatus === "OPEN" && (
+            <button
+              className={styles.cancelButton}
+              onClick={() => openConfirmation("CANCELED", "Cancelar pedido", "Tem certeza que deseja cancelar este pedido?", true)}
+            >
+              Cancelar pedido
+            </button>
+          )}
+
+          {order.orderStatus === "IN_TRANSIT" && (
+            <button
+              className={styles.actionButton}
+              onClick={() => openConfirmation("DELIVERED", "Confirmar recebimento", "Confirma que você recebeu este pedido?")}
+            >
+              Confirmar recebimento
+            </button>
+          )}
+
+          {order.orderStatus === "DELIVERED" && (
+            <button
+              className={styles.actionButton}
+              onClick={openExchangeModal}
+            >
+              Solicitar troca
+            </button>
+          )}
+
+          {order.orderStatus === "EXCHANGE_ACCEPTED" && (
+            <button
+              className={styles.actionButton}
+              onClick={() => openConfirmation("ITEM_SHIPPED", "Informar despacho", "Confirma que você enviou o item para troca?")}
+            >
+              Informar despacho
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Modal de confirmação simples */}
+      {showModal && modalAction && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <h3>{modalAction.title}</h3>
+            <p>{modalAction.message}</p>
+            <button
+              className={modalAction.isDanger ? styles.modalButtonDanger : styles.modalButton}
+              onClick={handleConfirmAction}
+            >
+              Confirmar
+            </button>
+            <button className={styles.modalButtonCancel} onClick={() => setShowModal(false)}>
+              Voltar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de troca com seleção de itens e quantidade */}
+      {showExchangeModal && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <h3>Solicitar troca</h3>
+            <p>Selecione os itens que deseja trocar:</p>
+            {order.orderItems.map(item => (
+              <div key={item.id} className={styles.exchangeItemLabel}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={selectedExchangeItems.includes(item.id)}
+                    onChange={() => toggleExchangeItem(item.id)}
+                  />
+                  {item.title} (máx: {item.quantity})
+                </label>
+                {selectedExchangeItems.includes(item.id) && (
+                  <div className={styles.quantityControl}>
+                    <button
+                      className={styles.quantityButton}
+                      onClick={() => {
+                        const current = exchangeQuantities[item.id] || 1;
+                        if (current > 1) setExchangeQuantities({ ...exchangeQuantities, [item.id]: current - 1 });
+                      }}
+                    >
+                      −
+                    </button>
+                    <span className={styles.quantityValue}>{exchangeQuantities[item.id] || 1}</span>
+                    <button
+                      className={styles.quantityButton}
+                      onClick={() => {
+                        const current = exchangeQuantities[item.id] || 1;
+                        if (current < item.quantity) setExchangeQuantities({ ...exchangeQuantities, [item.id]: current + 1 });
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+            <textarea
+              className={styles.exchangeTextarea}
+              placeholder="Informe o motivo da troca..."
+              value={exchangeReason}
+              onChange={(e) => setExchangeReason(e.target.value)}
+              rows={3}
+            />
+            <button className={styles.modalButton} onClick={handleSubmitExchange}>
+              Solicitar troca
+            </button>
+            <button className={styles.modalButtonCancel} onClick={() => setShowExchangeModal(false)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -95,15 +95,23 @@ function BookDetails() {
         <p className={styles.stockInfo}>{maxQuantity} em estoque</p>
 
         <div className={styles.quantityRow}>
-          <select
-            className={styles.quantitySelect}
-            value={selectedQuantity}
-            onChange={(e) => setSelectedQuantity(Number(e.target.value))}
-          >
-            {Array.from({ length: maxQuantity }, (_, i) => i + 1).map(num => (
-              <option key={num} value={num}>{num}</option>
-            ))}
-          </select>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "12px 0" }}>
+            <button
+              className={styles.addButton}
+              style={{ padding: "6px 12px", fontSize: "18px" }}
+              onClick={() => { if (selectedQuantity > 1) setSelectedQuantity(selectedQuantity - 1); }}
+            >
+              −
+            </button>
+            <span style={{ fontSize: "16px", fontWeight: "bold", color: "#3E2A20", minWidth: "24px", textAlign: "center" }}>{selectedQuantity}</span>
+            <button
+              className={styles.addButton}
+              style={{ padding: "6px 12px", fontSize: "18px" }}
+              onClick={() => { if (selectedQuantity < maxQuantity) setSelectedQuantity(selectedQuantity + 1); }}
+            >
+              +
+            </button>
+          </div>
           <button className={styles.addButton} onClick={() => {
             addToCart(book.id, selectedQuantity);
             setConfirmationMessage(`"${book.title}" adicionado ao carrinho!`);

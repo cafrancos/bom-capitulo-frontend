@@ -39,13 +39,15 @@ function Catalog() {
   const [category, setCategory] = useState<string>("Todas");
   const [query, setQuery] = useState('');
   const filteredBooks = mockBooks.filter(book => {
-    const matchesQuery =
-      book.title.toLowerCase().includes(query.toLowerCase()) ||
-      book.author.toLowerCase().includes(query.toLowerCase()) ||
-      book.category.toLowerCase().includes(query.toLowerCase());
-    const matchesCategory = category === "Todas" || book.category === category;
-    return matchesQuery && matchesCategory;
-  });
+  const matchesQuery =
+    book.title.toLowerCase().includes(query.toLowerCase()) ||
+    book.author.toLowerCase().includes(query.toLowerCase()) ||
+    book.category.toLowerCase().includes(query.toLowerCase());
+  const matchesCategory = category === "Todas" || book.category === category;
+  const stock = mockStock.find(s => s.bookId === book.id);
+  const hasStock = stock ? stock.quantityAvailable > 0 : false;
+  return matchesQuery && matchesCategory && hasStock;
+});
 
   return (
     
@@ -103,14 +105,27 @@ function Catalog() {
                 <p className={catalogStyles.bookInfo}>Categoria: {book.category}</p>
                 
                 </Link>
-                <select
-                  value={selectedQuantity}
-                  onChange={(e) => setQuantities({ ...quantities, [book.id]: Number(e.target.value) })}
-                >
-                  {Array.from({ length: maxQuantity }, (_, i) => i + 1).map(num => (
-                    <option key={num} value={num}>{num}</option>
-                  ))}
-                </select>
+                <div className={catalogStyles.quantityControl}>
+                  <button
+                    className={catalogStyles.quantityButton}
+                    onClick={() => {
+                      const current = quantities[book.id] || 1;
+                      if (current > 1) setQuantities({ ...quantities, [book.id]: current - 1 });
+                    }}
+                  >
+                    −
+                  </button>
+                  <span className={catalogStyles.quantityValue}>{quantities[book.id] || 1}</span>
+                  <button
+                    className={catalogStyles.quantityButton}
+                    onClick={() => {
+                      const current = quantities[book.id] || 1;
+                      if (current < maxQuantity) setQuantities({ ...quantities, [book.id]: current + 1 });
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
                 <button onClick={() => {
                   addToCart(book.id, selectedQuantity);
                   setConfirmationMessage(`"${book.title}" adicionado ao carrinho!`);
