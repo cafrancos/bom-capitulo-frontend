@@ -42,14 +42,11 @@ function Login() {
                 <select
                     className={loginStyles.loginInput}
                     value={userType}
-                    onChange={(e) =>
-                        setUserType(e.target.value as UserType)
-                    }
-                >
-                    <option value="Customer">Cliente</option>
-                    <option value="Admin">Administrador</option>
+                    onChange={(e) => setUserType(e.target.value as UserType)}
+                    >
+                    <option className={loginStyles.loginOption} value="Customer">Cliente</option>
+                    <option className={loginStyles.loginOption} value="Admin">Administrador</option>
                 </select>
-
                 {userType === "Customer" && (
                     <button className={loginStyles.loginButton} onClick={handleRegister}>
                         Não possui conta? Clique aqui para se cadastrar.

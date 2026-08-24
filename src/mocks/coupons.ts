@@ -3,7 +3,7 @@ import type { Coupon } from "../types/order/Coupon";
 export const mockCoupons: Coupon[]=[
     {
         id:1,
-        couponCode: "cupom valido",
+        couponCode: "promo001",
         type: "PROMOTIONAL",
         expirationDate: "30/08/2026",
         isUsed: false,
@@ -13,7 +13,7 @@ export const mockCoupons: Coupon[]=[
 
     {
         id:2,
-        couponCode: "cupom valido 2",
+        couponCode: "promo002",
         type: "PROMOTIONAL",
         expirationDate: "30/08/2026",
         isUsed: false,
@@ -23,7 +23,7 @@ export const mockCoupons: Coupon[]=[
 
     {
         id:3,
-        couponCode: "cupom invalido ",
+        couponCode: "invalido",
         type: "EXCHANGE",
         expirationDate: "30/08/2026",
         isUsed: true,
@@ -32,32 +32,32 @@ export const mockCoupons: Coupon[]=[
     },
     
     {
-  id: 4,
-  couponCode: "troca001",
-  type: "EXCHANGE",
-  expirationDate: "30/12/2026",
-  isUsed: false,
-  couponValue: 25,
-  customerId: 1,
-},
-{
-  id: 5,
-  couponCode: "troca002",
-  type: "EXCHANGE",
-  expirationDate: "30/12/2026",
-  isUsed: false,
-  couponValue: 20,
-  customerId: 1,
-},
+      id: 4,
+      couponCode: "troca001",
+      type: "EXCHANGE",
+      expirationDate: "30/12/2026",
+      isUsed: false,
+      couponValue: 25,
+      customerId: 1,
+    },
+    {
+      id: 5,
+      couponCode: "troca002",
+      type: "EXCHANGE",
+      expirationDate: "30/12/2026",
+      isUsed: false,
+      couponValue: 20,
+      customerId: 1,
+    },
 
-{
-  id: 6,
-  couponCode: "troca003",
-  type: "EXCHANGE",
-  expirationDate: "30/12/2026",
-  isUsed: false,
-  couponValue: 20,
-  customerId: 1,
-},
+    {
+      id: 6,
+      couponCode: "troca003",
+      type: "EXCHANGE",
+      expirationDate: "30/12/2026",
+      isUsed: false,
+      couponValue: 20,
+      customerId: 1,
+    },
 
 ]

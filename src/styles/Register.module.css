@@ -64,7 +64,9 @@
   margin: 12px 0;
   font-size: 14px;
   color: #3E2A20;
+  accent-color: #3E2A20;
 }
+
 
 .registerButton {
   display: block;
@@ -118,6 +120,7 @@
   display: inline-block;
   margin-top: 16px;
   color: #1B4965;
-  font-size: 14px;
-  text-decoration: underline;
+  font-size: 18px;
+  font-weight: 550;
+  text-decoration: none;
 }

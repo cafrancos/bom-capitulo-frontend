@@ -4,8 +4,6 @@ import styles from "../styles/register.module.css";
 
 function Register() {
 
-   
-
   // dados pessoais
   const [personal, setPersonal] = useState({
     gender: "",
@@ -59,11 +57,11 @@ function Register() {
     notes: "",
   });
 
-  // feedback
+  
   const [error, setError] = useState<string | null>(null);
   const [clientCode, setClientCode] = useState<string | null>(null);
 
-  // quando marca/desmarca o checkbox de "mesmo endereço"
+  
   function handleSameAddress(checked: boolean) {
     setSameAsResidential(checked);
     if (checked) {
@@ -74,7 +72,7 @@ function Register() {
     }
   }
 
-  // validação de senha forte (RNF0031)
+  // validação de senha 
   function isStrongPassword(pwd: string): boolean {
     if (pwd.length < 8) return false;
     if (!/[A-Z]/.test(pwd)) return false;
@@ -84,7 +82,7 @@ function Register() {
   }
 
   function handleRegister() {
-    // validação de campos obrigatórios (RN0026)
+    // validação de campos obrigatórios
     if (!personal.gender || !personal.name || !personal.birthDate || !personal.cpf || !personal.email) {
       setError("Preencha todos os dados pessoais obrigatórios.");
       return;
@@ -95,19 +93,19 @@ function Register() {
       return;
     }
 
-    // validação de senha forte (RNF0031)
+    // validação de senha forte 
     if (!isStrongPassword(password)) {
       setError("A senha deve ter no mínimo 8 caracteres, letras maiúsculas e minúsculas, e caracteres especiais.");
       return;
     }
 
-    // confirmação de senha (RNF0032)
+    // confirmação de senha 
     if (password !== confirmPassword) {
       setError("As senhas não coincidem.");
       return;
     }
 
-    // validação do endereço residencial (RN0023)
+    // validação do endereço residencial 
     if (!residentialAddress.residenceType || !residentialAddress.streetType || !residentialAddress.street ||
         !residentialAddress.number || !residentialAddress.neighborhood || !residentialAddress.zipCode ||
         !residentialAddress.city || !residentialAddress.state || !residentialAddress.country) {
@@ -115,7 +113,7 @@ function Register() {
       return;
     }
 
-    // validação do endereço de entrega (RN0022)
+    // validação do endereço de entrega 
     if (!sameAsResidential) {
       if (!deliveryAddress.residenceType || !deliveryAddress.streetType || !deliveryAddress.street ||
           !deliveryAddress.number || !deliveryAddress.neighborhood || !deliveryAddress.zipCode ||
@@ -140,9 +138,15 @@ function Register() {
       <div className={styles.formGrid}>
         <select className={styles.formSelect} value={personal.gender} onChange={(e) => setPersonal({ ...personal, gender: e.target.value })}>
           <option value="">Selecione o gênero</option>
-          <option value="Masculino">Masculino</option>
           <option value="Feminino">Feminino</option>
+          <option value="Masculino">Masculino</option>
+          <option value="NaoBinario">Não-binário</option>
+          <option value="Agenero">Agênero</option>
+          <option value="Bigenero">Bigênero</option>
+          <option value="GeneroFluido">Gênero fluido</option>
+          <option value="Transgenero">Transgênero</option>
           <option value="Outro">Outro</option>
+          <option value="PrefiroNaoInformar">Prefiro não informar</option>
         </select>
         <input className={styles.formInput} placeholder="Nome completo" value={personal.name} onChange={(e) => setPersonal({ ...personal, name: e.target.value })} />
         <input className={styles.formInput} type="date" placeholder="Data de nascimento" value={personal.birthDate} onChange={(e) => setPersonal({ ...personal, birthDate: e.target.value })} />

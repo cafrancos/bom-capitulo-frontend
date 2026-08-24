@@ -309,24 +309,36 @@ const [residentialForm, setResidentialForm] = useState({
       )}
 
       <h4 className={styles.sectionTitle}>Endereço Residencial</h4>
-<div className={styles.addressCard}>
-  <p className={styles.addressName}>{residentialAddr.identifierName}</p>
-  <p className={styles.infoValue}>
-    {residentialAddr.streetType} {residentialAddr.street}, {residentialAddr.number}
-  </p>
-  <p className={styles.infoValue}>
-    {residentialAddr.neighborhood} - {residentialAddr.city}, {residentialAddr.state}
-  </p>
-  <p className={styles.infoValue}>CEP: {residentialAddr.zipCode}</p>
-  <button className={styles.actionButton} onClick={() => setShowResidentialModal(true)}>Editar</button>
-</div>
+      <div className={styles.addressCard}>
+        <p className={styles.addressName}>{residentialAddr.identifierName}</p>
+        <p className={styles.infoValue}>
+          {residentialAddr.streetType} {residentialAddr.street}, {residentialAddr.number}
+        </p>
+        <p className={styles.infoValue}>
+          {residentialAddr.neighborhood} - {residentialAddr.city}, {residentialAddr.state}
+        </p>
+        <p className={styles.infoValue}>CEP: {residentialAddr.zipCode}</p>
+        <button className={styles.actionButton} onClick={() => setShowResidentialModal(true)}>Editar</button>
+      </div>
 
 {showResidentialModal && (
   <div className={styles.modalOverlay}>
     <div className={styles.modal}>
       <h3>Editar endereço residencial</h3>
-      <input className={styles.editInput} placeholder="Nome" value={residentialForm.identifierName} onChange={(e) => setResidentialForm({ ...residentialForm, identifierName: e.target.value })} />
-      <input className={styles.editInput} placeholder="Tipo de residência" value={residentialForm.residenceType} onChange={(e) => setResidentialForm({ ...residentialForm, residenceType: e.target.value })} />
+      <select className={styles.editInput} value={residentialForm.residenceType} onChange={(e) => setResidentialForm({ ...residentialForm, residenceType: e.target.value })}>
+          <option value="">Tipo de residência</option>
+          <option value="Casa">Casa</option>
+          <option value="Apartamento">Apartamento</option>
+          <option value="Condomínio">Condomínio</option>
+          <option value="Outro">Outro</option>
+        </select>
+        <select className={styles.editInput} value={residentialForm.streetType} onChange={(e) => setResidentialForm({ ...residentialForm, streetType: e.target.value })}>
+          <option value="">Tipo logradouro</option>
+          <option value="Rua">Rua</option>
+          <option value="Avenida">Avenida</option>
+          <option value="Travessa">Travessa</option>
+          <option value="Alameda">Alameda</option>
+        </select>
       <input className={styles.editInput} placeholder="Tipo logradouro" value={residentialForm.streetType} onChange={(e) => setResidentialForm({ ...residentialForm, streetType: e.target.value })} />
       <input className={styles.editInput} placeholder="Logradouro" value={residentialForm.street} onChange={(e) => setResidentialForm({ ...residentialForm, street: e.target.value })} />
       <input className={styles.editInput} placeholder="Número" value={residentialForm.number} onChange={(e) => setResidentialForm({ ...residentialForm, number: e.target.value })} />
@@ -369,8 +381,26 @@ const [residentialForm, setResidentialForm] = useState({
           <div className={styles.modal}>
             <h3>{editingAddressId ? "Editar endereço" : "Novo endereço"}</h3>
             <input className={styles.editInput} placeholder="Nome (ex: Casa, Trabalho)" value={addressForm.identifierName} onChange={(e) => setAddressForm({ ...addressForm, identifierName: e.target.value })} />
+            
             <input className={styles.editInput} placeholder="Tipo de residência" value={addressForm.residenceType} onChange={(e) => setAddressForm({ ...addressForm, residenceType: e.target.value })} />
             <input className={styles.editInput} placeholder="Tipo logradouro" value={addressForm.streetType} onChange={(e) => setAddressForm({ ...addressForm, streetType: e.target.value })} />
+            
+            <select className={styles.editInput} value={addressForm.residenceType} onChange={(e) => setResidentialForm({ ...addressForm, residenceType: e.target.value })}>
+              <option value="">Tipo de residência</option>
+              <option value="Casa">Casa</option>
+              <option value="Apartamento">Apartamento</option>
+              <option value="Condomínio">Condomínio</option>
+              <option value="Outro">Outro</option>
+            </select>
+            
+            <select className={styles.editInput} value={addressForm.streetType} onChange={(e) => setResidentialForm({ ...addressForm, streetType: e.target.value })}>
+              <option value="">Tipo logradouro</option>
+              <option value="Rua">Rua</option>
+              <option value="Avenida">Avenida</option>
+              <option value="Travessa">Travessa</option>
+              <option value="Alameda">Alameda</option>
+            </select>
+            
             <input className={styles.editInput} placeholder="Logradouro" value={addressForm.street} onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })} />
             <input className={styles.editInput} placeholder="Número" value={addressForm.number} onChange={(e) => setAddressForm({ ...addressForm, number: e.target.value })} />
             <input className={styles.editInput} placeholder="Complemento" value={addressForm.complement} onChange={(e) => setAddressForm({ ...addressForm, complement: e.target.value })} />

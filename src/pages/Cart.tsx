@@ -49,9 +49,9 @@ function Cart() {
           return (
             <div className={cartStyles.itemCard} key={item.bookId}>
               <h4 className={cartStyles.bookTitle}>{book.title}</h4>
-              <p className={cartStyles.bookPrice}>Valor unitário: ${calculatePrice(item.bookId).toFixed(2)}</p>
+              <p className={cartStyles.bookPrice}>Valor unitário: R${calculatePrice(item.bookId).toFixed(2)}</p>
               <p className= {cartStyles.quantity}>Quantidade: {item.quantity}</p>
-              <p className={cartStyles.bookPrice}>Subtotal: ${(calculatePrice(item.bookId) * item.quantity).toFixed(2)}</p>
+              <p className={cartStyles.bookPrice}>Subtotal: R${(calculatePrice(item.bookId) * item.quantity).toFixed(2)}</p>
               <select
                 value={item.quantity}
                 onChange={(e) => updateQuantity(item.bookId, Number(e.target.value))}
