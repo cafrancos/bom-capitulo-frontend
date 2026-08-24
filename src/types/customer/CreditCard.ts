@@ -8,4 +8,5 @@ export interface CreditCard {
   expirationYear: string;
   isPreferred: boolean;
   billingAddressId: number;
+  cvv: number;
 }

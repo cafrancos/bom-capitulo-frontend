@@ -83,6 +83,10 @@ const chartData = [
 ];
 
 function Admin() {
+  const [expandedClientId, setExpandedClientId] = useState<number | null>(null);
+const [inactivatedClients, setInactivatedClients] = useState<number[]>([]);
+const [showInactivateModal, setShowInactivateModal] = useState(false);
+const [inactivateClientId, setInactivateClientId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<"clientes" | "pedidos" | "trocas" | "grafico">("clientes");
   const [orders, setOrders] = useState(mockOrders);
   const [searchQuery, setSearchQuery] = useState("");
@@ -114,7 +118,8 @@ function Admin() {
   const filteredCustomers = mockCustomers.filter(c =>
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.cpf.includes(searchQuery)
+    c.cpf.includes(searchQuery) ||
+    c.gender.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const filteredOrders = orders.filter(order => {
@@ -174,18 +179,30 @@ function Admin() {
 
       {/* ABA CLIENTES */}
       {activeTab === "clientes" && (
-        <div>
-          <input
-            className={styles.searchInput}
-            placeholder="Buscar por nome, e-mail ou CPF"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {filteredCustomers.length === 0 && (
-            <p className={styles.noData}>Nenhum cliente encontrado.</p>
-          )}
-          {filteredCustomers.map(customer => (
-            <div key={customer.id} className={styles.customerCard}>
+      <div>
+        <input
+          className={styles.searchInput}
+          placeholder="Buscar por nome, e-mail, CPF ou gênero"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        {filteredCustomers.length === 0 && (
+          <p className={styles.noData}>Nenhum cliente encontrado.</p>
+        )}
+        {filteredCustomers.map(customer => {
+          const customerOrders = orders.filter(o => o.customerId === customer.id);
+          const totalPurchases = customerOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+          const orderCount = customerOrders.length;
+          const isExpanded = expandedClientId === customer.id;
+          const isInactivated = inactivatedClients.includes(customer.id);
+
+          // RN0027 Ranking baseado em compras
+          let ranking = "Bronze";
+          if (totalPurchases > 500) ranking = "Ouro";
+          else if (totalPurchases > 200) ranking = "Prata";
+
+          return (
+            <div key={customer.id} className={styles.customerCard} style={isInactivated ? { opacity: 0.5 } : {}}>
               <div className={styles.infoGrid}>
                 <div>
                   <p className={styles.infoLabel}>Nome</p>
@@ -199,42 +216,112 @@ function Admin() {
                   <p className={styles.infoLabel}>CPF</p>
                   <p className={styles.infoValue}>{customer.cpf}</p>
                 </div>
+                <div>
+                  <p className={styles.infoLabel}>Gênero</p>
+                  <p className={styles.infoValue}>{customer.gender}</p>
+                </div>
+                <div>
+                  <p className={styles.infoLabel}>Total em compras</p>
+                  <p className={styles.infoValue}>R${totalPurchases.toFixed(2)} ({orderCount} pedidos)</p>
+                </div>
+                <div>
+                  <p className={styles.infoLabel}>Ranking</p>
+                  <span className={styles.statusBadge} style={{
+                    backgroundColor: ranking === "Ouro" ? "#d4a017" : ranking === "Prata" ? "#757575" : "#8d6e63"
+                  }}>
+                    {ranking}
+                  </span>
+                </div>
               </div>
-              <p className={styles.sectionTitle}>Pedidos deste cliente</p>
-              {orders.filter(o => o.customerId === customer.id).length === 0 && (
-                <p className={styles.noData}>Nenhum pedido.</p>
-              )}
-              {orders.filter(o => o.customerId === customer.id).map(order => (
-                <div key={order.id} className={styles.orderCard}>
-                  <div className={styles.orderHeader}>
-                    <span className={styles.orderId}>Pedido #{order.id}</span>
-                    <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus)}`}>
-                      {translateStatus(order.orderStatus)}
-                    </span>
-                  </div>
-                  <p className={styles.orderDate}>{order.date.split("-").reverse().join("/")} às {order.hour}</p>
-                  <p className={styles.orderTotal}>Total: R${order.totalAmount.toFixed(2)}</p>
-                  {order.exchangeReason && (
-                    <div>
-                      <p className={styles.customerInfo} style={{ color: "#e65100", fontStyle: "italic" }}>
-                        Motivo da troca: {order.exchangeReason}
-                      </p>
-                      {order.exchangeItems && order.exchangeItems.length > 0 && (
-                        <p className={styles.customerInfo}>
-                          Itens para troca: {order.orderItems
-                            .filter(item => order.exchangeItems?.includes(item.id))
-                            .map(item => item.title)
-                            .join(", ")}
-                        </p>
+
+              <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                <button
+                  className={styles.actionButton}
+                  onClick={() => setExpandedClientId(isExpanded ? null : customer.id)}
+                >
+                  {isExpanded ? "Ocultar pedidos" : `Ver pedidos (${orderCount})`}
+                </button>
+
+                {!isInactivated ? (
+                  <button
+                    className={styles.denyButton}
+                    onClick={() => {
+                      setInactivateClientId(customer.id);
+                      setShowInactivateModal(true);
+                    }}
+                  >
+                    Inativar cliente
+                  </button>
+                ) : (
+                  <span style={{ fontSize: "13px", color: "#c0240f", fontWeight: "bold", alignSelf: "center" }}>
+                    Cliente inativado
+                  </span>
+                )}
+              </div>
+
+              {isExpanded && (
+                <div style={{ marginTop: "12px" }}>
+                  <p className={styles.sectionTitle}>Pedidos deste cliente</p>
+                  {customerOrders.length === 0 && (
+                    <p className={styles.noData}>Nenhum pedido.</p>
+                  )}
+                  {customerOrders.map(order => (
+                    <div key={order.id} className={styles.orderCard}>
+                      <div className={styles.orderHeader}>
+                        <span className={styles.orderId}>Pedido #{order.id}</span>
+                        <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus)}`}>
+                          {translateStatus(order.orderStatus)}
+                        </span>
+                      </div>
+                      <p className={styles.orderDate}>{order.date.split("-").reverse().join("/")} às {order.hour}</p>
+                      <p className={styles.orderTotal}>Total: R${order.totalAmount.toFixed(2)}</p>
+                      {order.exchangeReason && (
+                        <div>
+                          <p className={styles.customerInfo} style={{ color: "#e65100", fontStyle: "italic" }}>
+                            Motivo da troca: {order.exchangeReason}
+                          </p>
+                          {order.exchangeItems && order.exchangeItems.length > 0 && (
+                            <p className={styles.customerInfo}>
+                              Itens para troca: {order.orderItems
+                                .filter(item => order.exchangeItems?.includes(item.id))
+                                .map(item => item.title)
+                                .join(", ")}
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          ))}
-        </div>
-      )}
+          );
+        })}
+
+        {/* Modal de inativação */}
+        {showInactivateModal && inactivateClientId && (
+          <div className={styles.modalOverlay}>
+            <div className={styles.modal}>
+              <h3>Inativar cliente</h3>
+              <p>Tem certeza que deseja inativar este cliente?</p>
+              <button className={styles.denyButton} style={{ margin: "6px" }} onClick={() => {
+                setInactivatedClients([...inactivatedClients, inactivateClientId]);
+                setShowInactivateModal(false);
+                setInactivateClientId(null);
+              }}>
+                Sim, inativar
+              </button>
+              <button className={styles.modalButtonCancel} onClick={() => {
+                setShowInactivateModal(false);
+                setInactivateClientId(null);
+              }}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    )}
 
       {/* ABA PEDIDOS */}
       {activeTab === "pedidos" && (

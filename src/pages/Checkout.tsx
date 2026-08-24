@@ -52,7 +52,7 @@ function Checkout() {
   // formulário de novo cartão
   const [showNewCard, setShowNewCard] = useState(false);
   const [newCard, setNewCard] = useState({
-    cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "",
+    cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "",
   });
 
   // cupons
@@ -113,7 +113,7 @@ function Checkout() {
 
   // salvar novo cartão
   function handleSaveCard() {
-    if (!newCard.cardNumber || !newCard.holderName || !newCard.brand || !newCard.expirationMonth || !newCard.expirationYear) {
+    if (!newCard.cardNumber || !newCard.holderName || !newCard.brand || !newCard.expirationMonth || !newCard.expirationYear || !newCard.cvv) {
       alert("Preencha todos os campos do cartão.");
       return;
     }
@@ -134,6 +134,7 @@ function Checkout() {
       expirationYear: newCard.expirationYear,
       isPreferred: false,
       billingAddressId: selectedAddressId,
+      cvv: Number(newCard.cvv),
     };
 
     setExtraCards([...extraCards, cardToAdd]);
@@ -144,7 +145,7 @@ function Checkout() {
 
     setSaveToProfile(false);
     setShowNewCard(false);
-    setNewCard({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "" });
+    setNewCard({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "" });
   }
 
   // aplicar cupom promocional por código
@@ -404,6 +405,8 @@ function Checkout() {
               <input type="checkbox" checked={saveToProfile} onChange={() => setSaveToProfile(!saveToProfile)} />
               Salvar este cartão no meu perfil
             </label>
+
+            <input className={styles.modalInput} placeholder="Código de segurança (CVV)" value={newCard.cvv} onChange={(e) => setNewCard({ ...newCard, cvv: e.target.value })} />
             <button className={styles.modalButton} onClick={handleSaveCard}>Salvar</button>
             <button className={styles.modalButtonCancel} onClick={() => setShowNewCard(false)}>Cancelar</button>
           </div>

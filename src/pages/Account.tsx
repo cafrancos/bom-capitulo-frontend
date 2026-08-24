@@ -67,7 +67,7 @@ function Account() {
   const [creditCards, setCreditCards] = useState(customer.creditCards);
   const [showCardModal, setShowCardModal] = useState(false);
   const [cardForm, setCardForm] = useState({
-    cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "",
+    cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "",
   });
 
   function handleSaveEdit() {
@@ -187,7 +187,7 @@ function Account() {
   }
 
   function handleSaveCard() {
-    if (!cardForm.cardNumber || !cardForm.holderName || !cardForm.brand || !cardForm.expirationMonth || !cardForm.expirationYear) {
+    if (!cardForm.cardNumber || !cardForm.holderName || !cardForm.brand || !cardForm.expirationMonth || !cardForm.expirationYear || !cardForm.cvv) {
       alert("Preencha todos os campos do cartão.");
       return;
     }
@@ -206,10 +206,11 @@ function Account() {
       expirationYear: cardForm.expirationYear,
       isPreferred: creditCards.length === 0,
       billingAddressId: residentialAddr.id,
+      cvv: Number(cardForm.cvv),
     };
     setCreditCards([...creditCards, newCard]);
     setShowCardModal(false);
-    setCardForm({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "" });
+    setCardForm({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "" });
   }
 
   if (!customer) {
@@ -451,6 +452,10 @@ function Account() {
             </select>
             <input className={styles.editInput} placeholder="Mês (ex: 12)" value={cardForm.expirationMonth} onChange={(e) => setCardForm({ ...cardForm, expirationMonth: e.target.value })} />
             <input className={styles.editInput} placeholder="Ano (ex: 2027)" value={cardForm.expirationYear} onChange={(e) => setCardForm({ ...cardForm, expirationYear: e.target.value })} />
+            <input className={styles.editInput} type="password" placeholder="Código de segurança (CVV)" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} />
+            
+            
+
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleSaveCard}>Salvar</button>
               <button className={styles.cancelButton} onClick={() => setShowCardModal(false)}>Cancelar</button>
