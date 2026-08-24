@@ -1,0 +1,290 @@
+.adminPage {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+}
+
+.adminTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: #3E2A20;
+  margin: 20px 0;
+}
+
+.adminNavbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background-color: #1B4965;
+  margin-bottom: 24px;
+  margin-left: -24px;
+  margin-right: -24px;
+  margin-top: -24px;
+}
+
+.adminNavLink {
+  color: #F5EFE0;
+  text-decoration: none;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: none;
+  background: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.adminNavLink:hover {
+  background-color: #10303F;
+}
+
+.adminNavLinkActive {
+  background-color: #10303F;
+}
+
+.sectionTitle {
+  font-size: 20px;
+  font-weight: bold;
+  color: #1B4965;
+  margin: 16px 0 12px;
+}
+
+.customerCard {
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.infoLabel {
+  font-size: 13px;
+  font-weight: 550;
+  color: #3E2A20;
+  margin: 0;
+}
+
+.infoValue {
+  font-size: 14px;
+  color: #3E2A20;
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+
+.orderCard {
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.orderHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.orderId {
+  font-size: 16px;
+  font-weight: 600;
+  color: #3E2A20;
+}
+
+.orderDate {
+  font-size: 13px;
+  font-weight: 500;
+  color: #3E2A20;
+}
+
+.orderItems {
+  margin: 12px 0;
+  padding: 12px;
+  background-color: #F5EFE0;
+  border-radius: 6px;
+}
+
+.orderItem {
+  font-size: 14px;
+  color: #3E2A20;
+  font-weight: 500;
+  margin: 4px 0;
+}
+
+.orderTotal {
+  font-size: 18px;
+  font-weight: bold;
+  color: #1B4965;
+  margin-top: 12px;
+  text-align: right;
+}
+
+.customerInfo {
+  font-size: 13px;
+  color: #5A4436;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.statusBadge {
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: bold;
+  color: #F5EFE0;
+}
+
+.statusOpen { background-color: #d4a017; }
+.statusProcessing { background-color: #1B4965; }
+.statusPayment { background-color: #2e7d32; }
+.statusTransit { background-color: #0277bd; }
+.statusDelivered { background-color: #388e3c; }
+.statusCancelled { background-color: #c0240f; }
+.statusExchangeRequested { background-color: #e65100; }
+.statusExchangeAccepted { background-color: #ef6c00; }
+.statusExchangeDenied { background-color: #c0240f; }
+.statusItemShipped { background-color: #0277bd; }
+.statusItemReceived { background-color: #1B4965; }
+.statusExchangeProcessed { background-color: #388e3c; }
+
+.statusActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+
+.statusLabel {
+  font-size: 13px;
+  color: #5A4436;
+  font-weight: 500;
+}
+
+.actionButton {
+  padding: 8px 20px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.actionButton:hover {
+  background-color: #10303F;
+}
+
+.denyButton {
+  padding: 8px 20px;
+  background-color: #c0240f;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.denyButton:hover {
+  background-color: #9e1e0c;
+}
+
+.chartContainer {
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 24px;
+  margin-top: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.searchInput {
+  width: 100%;
+  max-width: 400px;
+  padding: 10px 14px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #F5EFE0;
+  color: #3E2A20;
+  font-weight: 500;
+  margin-bottom: 16px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.noData {
+  font-size: 14px;
+  color: #5A4436;
+  font-style: italic;
+}
+
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal {
+  background-color: white;
+  padding: 30px;
+  border-radius: 10px;
+  border: 3px solid #1B4965;
+  width: 350px;
+  text-align: center;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+}
+
+.modal h3 {
+  margin-top: 0;
+  color: #1B4965;
+  font-size: 20px;
+}
+
+.modal p {
+  margin-bottom: 20px;
+  color: #3E2A20;
+}
+
+.modalButton {
+  padding: 10px 30px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 6px;
+}
+
+.modalButtonCancel {
+  padding: 10px 30px;
+  background-color: transparent;
+  color: #1B4965;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 6px;
+}

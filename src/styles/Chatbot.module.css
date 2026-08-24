@@ -1,0 +1,133 @@
+.chatButton {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chatButton:hover {
+  background-color: #10303F;
+}
+
+.chatWindow {
+  position: fixed;
+  bottom: 90px;
+  right: 24px;
+  width: 360px;
+  height: 480px;
+  background-color: white;
+  border: 2px solid #1B4965;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chatHeader {
+  background-color: #1B4965;
+  color: #F5EFE0;
+  padding: 14px 16px;
+  font-size: 16px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  color: #F5EFE0;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.chatMessages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background-color: #F5EFE0;
+}
+
+.messageBotRow {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.messageUserRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.messageBubbleBot {
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 12px 12px 12px 0;
+  padding: 10px 14px;
+  max-width: 80%;
+  font-size: 13px;
+  color: #3E2A20;
+  line-height: 1.5;
+}
+
+.messageBubbleUser {
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border-radius: 12px 12px 0 12px;
+  padding: 10px 14px;
+  max-width: 80%;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.chatInputRow {
+  display: flex;
+  border-top: 1px solid #ddd;
+  padding: 8px;
+  gap: 8px;
+  background-color: white;
+}
+
+.chatInput {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 13px;
+  background-color: #F5EFE0;
+  color: #3E2A20;
+  font-weight: 500;
+  outline: none;
+}
+
+.sendButton {
+  padding: 10px 16px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.sendButton:hover {
+  background-color: #10303F;
+}

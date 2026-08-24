@@ -13,5 +13,7 @@ export interface Order {
   paymentEntries: PaymentEntry[];
   totalAmount: number;
   deliveryAddress: Address;
+  exchangeItems?: number[];   
+  exchangeReason?: string;     
 
 }

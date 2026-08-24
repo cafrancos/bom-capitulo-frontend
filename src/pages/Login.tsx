@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import loginStyles from "../styles/Login.module.css";
 import type { UserType } from "../types/login/User";
-import Register from "./Register";
 
 function Login() {
     const [email, setEmail] = useState("");
@@ -13,13 +12,16 @@ function Login() {
     const navigate = useNavigate();
 
     function handleLogin() {
-        if (!email || !password) {
-            setShowModal(true);
-            return;
-        }
-
+    if (!email || !password) {
+        setShowModal(true);
+        return;
+    }
+    if (userType === "Admin") {
+        navigate("/admin");
+    } else {
         navigate("/catalog");
     }
+}
 
     function handleRegister() {
         

@@ -1,0 +1,213 @@
+.accountPage {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+}
+
+.accountTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: #3E2A20;
+  margin: 20px 0;
+}
+
+.sectionTitle {
+  font-size: 20px;
+  font-weight: bold;
+  color: #1B4965;
+  margin: 24px 0 12px;
+  border-bottom: 2px solid #1B4965;
+  padding-bottom: 6px;
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.infoLabel {
+  font-size: 15px;
+  font-weight: 550;
+  color: #3E2A20;
+  margin: 0;
+}
+
+.infoValue {
+  font-size: 16px;
+  color: #3E2A20;
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+
+.addressCard {
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.addressName {
+  font-size: 15px;
+  font-weight: bold;
+  color: #1B4965;
+  margin: 0 0 8px;
+}
+
+.cardItem {
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.cardInfo {
+  font-size: 16px;
+  color: #3E2A20;
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+
+.preferred {
+  background-color: #1B4965;
+  color: #F5EFE0;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.actionButton {
+  padding: 10px 24px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.actionButton:hover {
+  background-color: #10303F;
+}
+
+.noData {
+  font-size: 14px;
+  color: #5A4436;
+  font-style: italic;
+}
+
+.editInput {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #F5EFE0;
+  color: #3E2A20;
+  font-weight: 500;
+  box-sizing: border-box;
+  outline: none;
+  margin-bottom: 8px;
+}
+
+.buttonRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cancelButton {
+  padding: 10px 24px;
+  background-color: transparent;
+  color: #1B4965;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+
+
+.cancelButton:hover {
+  background-color: #F5EFE0;
+}
+
+.inactivateButton {
+  padding: 10px 24px;
+  background-color: #c0240f;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.inactivateButton:hover {
+  background-color: #9e1e0c;
+}
+
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal {
+  background-color: white;
+  padding: 30px;
+  border-radius: 10px;
+  border: 3px solid #1B4965;
+  width: 350px;
+  max-height: 60vh;
+  overflow-y: scroll;
+  text-align: center;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+}
+
+.modal h3 {
+  margin-top: 0;
+  color: #1B4965;
+  font-size: 20px;
+}
+
+.modal p {
+  margin-bottom: 20px;
+  color: #3E2A20;
+}
+
+.usedBadge {
+  background-color: #c0240f;
+  color: #F5EFE0;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.availableBadge {
+  background-color: #1B4965;
+  color: #F5EFE0;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}

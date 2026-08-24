@@ -12,14 +12,16 @@ import Order from './pages/Order';
 import MyOrders from './pages/MyOrders';
 import Navbar from './components/Navbar';
 import { useLocation } from 'react-router-dom';
+import Chatbot from './components/Chatbot';
 
 function App() {
   const location = useLocation();
   
   return (
     <div>
-      
-      {location.pathname !== "/" && location.pathname !== "/cadastro" && <Navbar />}
+
+      {location.pathname !== "/" && location.pathname !== "/cadastro" && location.pathname !== "/admin" && <Navbar />}
+      {location.pathname !== "/" && location.pathname !== "/cadastro" && location.pathname !== "/admin" && <Chatbot />}
       <Routes>
         
         <Route path="/catalog" element={<Catalog />} />
@@ -33,6 +35,7 @@ function App() {
         <Route path="/pedido/:id" element={<Order />} />
         <Route path="/meus-pedidos" element={<MyOrders />} />
         <Route path='/registro' element ={<Register/>}/>
+
       </Routes>
     </div>
   );

@@ -1,0 +1,298 @@
+.ordersPage {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+}
+
+.ordersTitle {
+  font-size: 40px;
+  font-weight: bold;
+  color: #3E2A20;
+  margin: 20px 0;
+}
+
+.orderCard {
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.orderHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.orderId {
+  font-size: 16px;
+  font-weight: 600;
+  color: #3E2A20;
+}
+
+.orderDate {
+  font-size: 13px;
+  font-weight: 500;
+  color: #3E2A20;
+}
+
+.statusBadge {
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: bold;
+  color: #F5EFE0;
+}
+
+.statusOpen {
+  background-color: #d4a017;
+}
+
+.statusProcessing {
+  background-color: #1B4965;
+}
+
+.statusPayment {
+  background-color: #2e7d32;
+}
+
+.statusTransit {
+  background-color: #0277bd;
+}
+
+.statusDelivered {
+  background-color: #388e3c;
+}
+
+.statusCancelled {
+  background-color: #c0240f;
+}
+
+.statusExchangeRequested {
+  background-color: #e65100;
+}
+
+.statusExchangeAccepted {
+  background-color: #ef6c00;
+}
+
+.statusExchangeDenied {
+  background-color: #c0240f;
+}
+
+.statusItemShipped {
+  background-color: #0277bd;
+}
+
+.statusItemReceived {
+  background-color: #1B4965;
+}
+
+.statusExchangeProcessed {
+  background-color: #388e3c;
+}
+
+.orderItems {
+  margin: 12px 0;
+  padding: 12px;
+  background-color: #F5EFE0;
+  border-radius: 6px;
+}
+
+.orderItem {
+  font-size: 14px;
+  color: #3E2A20;
+  font-weight: 500;
+  margin: 4px 0;
+}
+
+.orderTotal {
+  font-size: 18px;
+  font-weight: bold;
+  color: #1B4965;
+  margin-top: 12px;
+  text-align: right;
+}
+
+.deliveryInfo {
+  font-size: 13px;
+  color: #3E2A20;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.actionRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.actionButton {
+  padding: 8px 20px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.actionButton:hover {
+  background-color: #10303F;
+}
+
+.cancelButton {
+  padding: 8px 20px;
+  background-color: #c0240f;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cancelButton:hover {
+  background-color: #9e1e0c;
+}
+
+.noOrders {
+  font-size: 14px;
+  color: #5A4436;
+  font-style: italic;
+}
+
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal {
+  background-color: white;
+  padding: 30px;
+  border-radius: 10px;
+  border: 3px solid #1B4965;
+  width: 350px;
+  text-align: center;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+}
+
+.modal h3 {
+  margin-top: 0;
+  color: #1B4965;
+  font-size: 20px;
+}
+
+.modal p {
+  margin-bottom: 20px;
+  color: #3E2A20;
+}
+
+.modalButton {
+  padding: 10px 30px;
+  background-color: #1B4965;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 6px;
+}
+
+.modalButtonCancel {
+  padding: 10px 30px;
+  background-color: transparent;
+  color: #1B4965;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 6px;
+}
+
+.modalButtonDanger {
+  padding: 10px 30px;
+  background-color: #c0240f;
+  color: #F5EFE0;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 6px;
+}
+
+.exchangeItemLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background-color: #F5EFE0;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #3E2A20;
+  cursor: pointer;
+  text-align: left;
+}
+
+.exchangeTextarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #1B4965;
+  border-radius: 6px;
+  font-size: 13px;
+  background-color: #F5EFE0;
+  color: #3E2A20;
+  font-weight: 500;
+  resize: vertical;
+  margin: 10px 0;
+  box-sizing: border-box;
+  outline: none;
+  font-family: Arial, sans-serif;
+}
+
+.exchangeInfo {
+  font-size: 13px;
+  color: #e65100;
+  font-weight: 500;
+  margin-top: 8px;
+  font-style: italic;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: bold;
+  color: #1B4965;
+  margin: 16px 0 8px;
+  border-bottom: 1px solid #1B4965;
+  padding-bottom: 4px;
+}
+
+.backLink {
+  display: inline-block;
+  margin: 12px 0;
+  color: #1B4965;
+  font-size: 14px;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}

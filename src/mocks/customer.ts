@@ -4,7 +4,7 @@ export const mockCustomers: Customer[] = [
     {
         id: 1,
         name: "John Doe",
-        gender: "Male",
+        gender: "Masculino",
         birthDate: "1990-01-01",
         cpf: "123.456.789-00",
         password: "123456",
@@ -55,7 +55,7 @@ export const mockCustomers: Customer[] = [
                 id: 1,
                 areaCode: "123",
                 number: "4567890",
-                type: "mobile"
+                type: "Celular"
             }
         ],
     }

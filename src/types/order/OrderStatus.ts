@@ -4,7 +4,7 @@ export type OrderStatus =
   | "PAYMENT_COMPLETED"
   | "IN_TRANSIT"
   | "DELIVERED"
-  | "CANCELLED"
+  | "CANCELED"
   | "EXCHANGE_REQUESTED"
   | "EXCHANGE_ACCEPTED"
   | "EXCHANGE_DENIED"

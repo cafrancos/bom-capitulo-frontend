@@ -7,4 +7,5 @@ export interface Coupon {
     expirationDate: string;
     isUsed: boolean;
     couponValue: number;
+    customerId: number;
 }

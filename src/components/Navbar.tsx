@@ -10,7 +10,9 @@ function Navbar(){
         <nav className={navbarStyles.navbar}>
             <Link className={navbarStyles.navLink} to="/catalog">Catálogo</Link>
             <Link className={navbarStyles.navLink} to="/carrinho">Carrinho ({itemCount})</Link>
+            <Link className={navbarStyles.navLink} to="/meus-pedidos">Meus Pedidos</Link>
             <Link className={navbarStyles.navLink} to="/conta">Minha Conta</Link>
+            
         </nav>
     )
 }

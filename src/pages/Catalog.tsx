@@ -5,6 +5,7 @@ import { useState } from "react";
 import catalogStyles from "../styles/catalog.module.css";
 import { useCart } from "../hooks/useCart";
 import { mockStock } from "../mocks/stock";
+import { Link } from "react-router-dom";
 
 
 function calculatePrice(bookId: number): number {
@@ -91,11 +92,17 @@ function Catalog() {
             const selectedQuantity = quantities[book.id] || 1;
 
             return (
+              
               <div className={catalogStyles.bookCard} key={book.id}>
-                <h3 className={catalogStyles.bookTitle}>{book.title}</h3>
+                <Link
+                 to={`/livro/${book.id}`} className={catalogStyles.bookTitle}>
+                  {book.title}
+                
                 <p className={catalogStyles.bookPrice}>Preço: R${calculatePrice(book.id).toFixed(2)}</p>
                 <p className={catalogStyles.bookInfo}>Autor: {book.author}</p>
                 <p className={catalogStyles.bookInfo}>Categoria: {book.category}</p>
+                
+                </Link>
                 <select
                   value={selectedQuantity}
                   onChange={(e) => setQuantities({ ...quantities, [book.id]: Number(e.target.value) })}
