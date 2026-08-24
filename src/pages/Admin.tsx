@@ -418,27 +418,27 @@ function Admin() {
         <div>
           <h4 className={styles.sectionTitle}>Análise de Vendas por Categoria</h4>
           <div style={{ display: "flex", gap: "16px", alignItems: "center", marginBottom: "16px", flexWrap: "wrap" }}>
-            <div>
-              <p className={styles.infoLabel}>Data início</p>
-              <input className={styles.searchInput} type="date" value={chartStartDate} onChange={(e) => { if (e.target.value > chartEndDate) { alert("A data de início não pode ser posterior à data de fim."); return; } setChartStartDate(e.target.value); }} style={{ marginBottom: 0, maxWidth: "200px" }} />
-            </div>
-            <div>
-              <p className={styles.infoLabel}>Data fim</p>
-              <input className={styles.searchInput} type="date" value={chartEndDate} onChange={(e) => { if (e.target.value < chartStartDate) { alert("A data de fim não pode ser anterior à data de início."); return; } setChartEndDate(e.target.value); }} style={{ marginBottom: 0, maxWidth: "200px" }} />
-            </div>
+          <div>
+            <p className={styles.infoLabel}>Data início</p>
+            <input className={styles.searchInput} type="date" value={chartStartDate} onChange={(e) => setChartStartDate(e.target.value)} style={{ marginBottom: 0, maxWidth: "200px" }} />
           </div>
-          <div style={{ marginBottom: "16px" }}>
-            <p className={styles.infoLabel}>Categorias para comparação:</p>
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "8px" }}>
-              {allCategories.map(cat => (
-                <label key={cat} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "#3E2A20", cursor: "pointer" }}>
-                  <input type="checkbox" checked={selectedCategories.includes(cat)} onChange={() => handleToggleCategory(cat)} />
-                  <span style={{ width: "12px", height: "12px", backgroundColor: categoryColors[cat], borderRadius: "2px", display: "inline-block" }}></span>
-                  {cat}
-                </label>
-              ))}
-            </div>
+          <div>
+            <p className={styles.infoLabel}>Data fim</p>
+            <input className={styles.searchInput} type="date" value={chartEndDate} onChange={(e) => setChartEndDate(e.target.value)} style={{ marginBottom: 0, maxWidth: "200px" }} />
           </div>
+        </div>
+        <div style={{ marginBottom: "16px" }}>
+          <p className={styles.infoLabel}>Categorias para comparação:</p>
+          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "8px" }}>
+            {allCategories.map(cat => (
+              <label key={cat} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "#3E2A20", cursor: "pointer" }}>
+                <input type="checkbox" checked={selectedCategories.includes(cat)} onChange={() => handleToggleCategory(cat)} />
+                <span style={{ width: "12px", height: "12px", backgroundColor: categoryColors[cat], borderRadius: "2px", display: "inline-block" }}></span>
+                {cat}
+              </label>
+            ))}
+          </div>
+        </div>
           <div className={styles.chartContainer}>
             {filteredChartData.length > 1 ? (
               <Chart chartType="LineChart" width="100%" height="400px" data={filteredChartData} options={{
