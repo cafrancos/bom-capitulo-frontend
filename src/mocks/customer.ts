@@ -58,5 +58,66 @@ export const mockCustomers: Customer[] = [
                 type: "Celular"
             }
         ],
+    },
+
+
+    {
+        id: 2,
+        name: "Maria Silva",
+        gender: "Feminino",
+        birthDate: "1985-05-15",
+        cpf: "987.654.321-11",
+        password: "senhaForte!123",
+        creditCards: [
+            {
+                id: 2,
+                token: "token987",
+                lastFourDigits: "4321",
+                brand: "Mastercard",
+                holderName: "Maria Silva",
+                expirationMonth: "08",
+                expirationYear: "2027",
+                isPreferred: true,
+                billingAddressId: 3
+            }
+        ],
+        residentialAddress: {
+            id: 3,
+            street: "Avenida Paulista",
+            city: "São Paulo",
+            state: "SP",
+            zipCode: "01310-100",
+            identifierName: "Apartamento",
+            residenceType: "Apartamento",
+            streetType: "Avenida",
+            number: "1000",
+            neighborhood: "Bela Vista",
+            country: "Brasil"
+        },
+        deliveryAddresses: [
+            {
+                id: 4,
+                street: "Rua Faria Lima",
+                city: "São Paulo",
+                state: "SP",
+                zipCode: "01452-000",
+                identifierName: "Trabalho",
+                residenceType: "Prédio Comercial",
+                streetType: "Avenida",
+                number: "3000",
+                neighborhood: "Itaim Bibi",
+                country: "Brasil"
+            }
+        ],
+        email: "maria.silva@email.com",
+        phones: [
+            {
+                id: 2,
+                areaCode: "11",
+                number: "987654321",
+                type: "Celular"
+            }
+        ],
     }
+
 ];

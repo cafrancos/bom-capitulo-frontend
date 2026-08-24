@@ -14,10 +14,14 @@ function calculatePrice(bookId: number): number {
   const book = mockBooks.find(book => book.id === bookId);
   if (!book) return 0;
 
-  const pricingGroup = mockPricingGroups.find(group => group.id === book.pricingGroup);
+  const pricingGroup = mockPricingGroups.find(
+    group => group.id === book.pricingGroup
+  );
   if (!pricingGroup) return 0;
 
-  const entriesForBook = mockStockEntries.filter(entry => entry.bookId === bookId);
+  const entriesForBook = mockStockEntries.filter(
+    entry => entry.bookId === bookId
+  );
   if (entriesForBook.length === 0) return 0;
 
   const costValues = entriesForBook.map(entry => entry.costValue);
@@ -31,14 +35,20 @@ function Checkout() {
   const customer = mockCustomers[0];
 
   const [extraAddresses, setExtraAddresses] = useState<Address[]>([]);
+
   const allAddresses = [
     customer.residentialAddress,
     ...customer.deliveryAddresses,
     ...extraAddresses
   ];
 
-  const [selectedAddressId, setSelectedAddressId] = useState<number>(allAddresses[0].id);
-  const selectedAddress = allAddresses.find(a => a.id === selectedAddressId);
+  const [selectedAddressId, setSelectedAddressId] = useState<number>(
+    allAddresses[0].id
+  );
+
+  const selectedAddress = allAddresses.find(
+    a => a.id === selectedAddressId
+  );
 
   const [showNewAddress, setShowNewAddress] = useState(false);
 
@@ -79,7 +89,8 @@ function Checkout() {
   const [cardPayments, setCardPayments] = useState<Record<number, number>>({});
 
   const subtotal = items.reduce(
-    (sum, item) => sum + calculatePrice(item.bookId) * item.quantity,
+    (sum, item) =>
+      sum + calculatePrice(item.bookId) * item.quantity,
     0
   );
 
@@ -112,7 +123,8 @@ function Checkout() {
 
     const addressToAdd: Address = {
       id: Date.now(),
-      identifierName: newAddress.identifierName || "Novo endereço",
+      identifierName:
+        newAddress.identifierName || "Novo endereço",
       residenceType: newAddress.residenceType,
       streetType: newAddress.streetType,
       street: newAddress.street,
@@ -126,7 +138,11 @@ function Checkout() {
       notes: newAddress.notes || undefined,
     };
 
-    setExtraAddresses([...extraAddresses, addressToAdd]);
+    setExtraAddresses([
+      ...extraAddresses,
+      addressToAdd
+    ]);
+
     setSelectedAddressId(addressToAdd.id);
     setShowNewAddress(false);
 
@@ -170,7 +186,10 @@ function Checkout() {
     ];
 
     if (!allowedBrands.includes(newCard.brand)) {
-      alert("Bandeira não permitida. Aceitas: " + allowedBrands.join(", "));
+      alert(
+        "Bandeira não permitida. Aceitas: " +
+        allowedBrands.join(", ")
+      );
       return;
     }
 
@@ -186,7 +205,11 @@ function Checkout() {
       billingAddressId: selectedAddressId,
     };
 
-    setExtraCards([...extraCards, cardToAdd]);
+    setExtraCards([
+      ...extraCards,
+      cardToAdd
+    ]);
+
     setShowNewCard(false);
 
     setNewCard({
@@ -215,8 +238,14 @@ function Checkout() {
       return;
     }
 
-    if (appliedCoupons.some(c => c.id === foundCoupon.id)) {
-      setCouponError("Cupom já aplicado nesta compra.");
+    if (
+      appliedCoupons.some(
+        c => c.id === foundCoupon.id
+      )
+    ) {
+      setCouponError(
+        "Cupom já aplicado nesta compra."
+      );
       setTimeout(() => setCouponError(null), 3000);
       return;
     }
@@ -228,19 +257,43 @@ function Checkout() {
       ).length;
 
       if (exchangeCount >= 2) {
-        setCouponError("Máximo de 2 cupons de troca por pedido.");
-        setTimeout(() => setCouponError(null), 3000);
+        setCouponError(
+          "Máximo de 2 cupons de troca por pedido."
+        );
+
+        setTimeout(
+          () => setCouponError(null),
+          3000
+        );
+
         return;
       }
     }
 
-    setAppliedCoupons([...appliedCoupons, foundCoupon]);
+    setAppliedCoupons([
+      ...appliedCoupons,
+      foundCoupon
+    ]);
+
     setCouponCode("");
     setCouponError(null);
   }
 
+  // Exclui um cupom que já foi aplicado
+  function handleRemoveCoupon(couponId: number) {
+    setAppliedCoupons(
+      appliedCoupons.filter(
+        coupon => coupon.id !== couponId
+      )
+    );
+
+    setCouponError(null);
+  }
+
   function handleToggleCard(cardId: number) {
-    const newPayments = { ...cardPayments };
+    const newPayments = {
+      ...cardPayments
+    };
 
     if (newPayments[cardId] !== undefined) {
       delete newPayments[cardId];
@@ -251,7 +304,10 @@ function Checkout() {
     setCardPayments(newPayments);
   }
 
-  function handleCardAmountChange(cardId: number, amount: number) {
+  function handleCardAmountChange(
+    cardId: number,
+    amount: number
+  ) {
     setCardPayments({
       ...cardPayments,
       [cardId]: amount
@@ -261,25 +317,33 @@ function Checkout() {
   function handleFinishOrder() {
     const selectedCards = Object.keys(cardPayments);
 
-    if (selectedCards.length === 0 && totalAfterCoupons > 0) {
+    if (
+      selectedCards.length === 0 &&
+      totalAfterCoupons > 0
+    ) {
       alert("Selecione pelo menos um cartão.");
       return;
     }
 
     if (remaining > 0.01) {
-      alert(`Falta R$${remaining.toFixed(2)} para completar.`);
+      alert(
+        `Falta R$${remaining.toFixed(2)} para completar.`
+      );
       return;
     }
 
     for (const cardId of selectedCards) {
-      const amount = cardPayments[Number(cardId)];
+      const amount =
+        cardPayments[Number(cardId)];
 
       if (
         amount > 0 &&
         amount < 10 &&
         couponDiscount === 0
       ) {
-        alert("Mínimo R$10,00 por cartão (exceto com cupons).");
+        alert(
+          "Mínimo R$10,00 por cartão (exceto com cupons)."
+        );
         return;
       }
     }
@@ -289,9 +353,13 @@ function Checkout() {
 
   return (
     <div className={styles.checkout}>
-      <h3 className={styles.checkoutTitle}>Checkout</h3>
+      <h3 className={styles.checkoutTitle}>
+        Checkout
+      </h3>
 
-      <h4 className={styles.sectionTitle}>Endereço de entrega</h4>
+      <h4 className={styles.sectionTitle}>
+        Endereço de entrega
+      </h4>
 
       <div className={styles.addressList}>
         {allAddresses.map(address => (
@@ -302,19 +370,27 @@ function Checkout() {
             <input
               type="radio"
               name="address"
-              checked={selectedAddressId === address.id}
-              onChange={() => setSelectedAddressId(address.id)}
+              checked={
+                selectedAddressId === address.id
+              }
+              onChange={() =>
+                setSelectedAddressId(address.id)
+              }
             />
 
-            {address.identifierName} - {address.streetType}{" "}
-            {address.street}, {address.number}
+            {address.identifierName} -{" "}
+            {address.streetType}{" "}
+            {address.street},{" "}
+            {address.number}
           </label>
         ))}
       </div>
 
       <button
         className={styles.actionButton}
-        onClick={() => setShowNewAddress(true)}
+        onClick={() =>
+          setShowNewAddress(true)
+        }
       >
         Novo endereço
       </button>
@@ -328,7 +404,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Nome (ex: Casa, Trabalho)"
               value={newAddress.identifierName}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   identifierName: e.target.value
@@ -340,7 +416,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Tipo de residência"
               value={newAddress.residenceType}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   residenceType: e.target.value
@@ -352,7 +428,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Tipo logradouro (Rua, Av...)"
               value={newAddress.streetType}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   streetType: e.target.value
@@ -364,7 +440,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Logradouro"
               value={newAddress.street}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   street: e.target.value
@@ -376,7 +452,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Número"
               value={newAddress.number}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   number: e.target.value
@@ -388,7 +464,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Complemento"
               value={newAddress.complement}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   complement: e.target.value
@@ -400,7 +476,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Bairro"
               value={newAddress.neighborhood}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   neighborhood: e.target.value
@@ -412,7 +488,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Cidade"
               value={newAddress.city}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   city: e.target.value
@@ -424,7 +500,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Estado"
               value={newAddress.state}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   state: e.target.value
@@ -436,7 +512,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="País"
               value={newAddress.country}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   country: e.target.value
@@ -448,7 +524,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="CEP"
               value={newAddress.zipCode}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   zipCode: e.target.value
@@ -460,7 +536,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Observações"
               value={newAddress.notes}
-              onChange={(e) =>
+              onChange={e =>
                 setNewAddress({
                   ...newAddress,
                   notes: e.target.value
@@ -473,7 +549,9 @@ function Checkout() {
                 type="checkbox"
                 checked={saveToProfile}
                 onChange={() =>
-                  setSaveToProfile(!saveToProfile)
+                  setSaveToProfile(
+                    !saveToProfile
+                  )
                 }
               />
 
@@ -489,7 +567,9 @@ function Checkout() {
 
             <button
               className={styles.modalButtonCancel}
-              onClick={() => setShowNewAddress(false)}
+              onClick={() =>
+                setShowNewAddress(false)
+              }
             >
               Cancelar
             </button>
@@ -497,7 +577,9 @@ function Checkout() {
         </div>
       )}
 
-      <h4 className={styles.sectionTitle}>Resumo do pedido</h4>
+      <h4 className={styles.sectionTitle}>
+        Resumo do pedido
+      </h4>
 
       {items.map(item => {
         const book = mockBooks.find(
@@ -512,10 +594,11 @@ function Checkout() {
             className={styles.orderItem}
           >
             <p>
-              {book.title} - Qtd: {item.quantity} - Subtotal:
-              R$
+              {book.title} - Qtd:{" "}
+              {item.quantity} - Subtotal: R$
               {(
-                calculatePrice(item.bookId) * item.quantity
+                calculatePrice(item.bookId) *
+                item.quantity
               ).toFixed(2)}
             </p>
           </div>
@@ -524,13 +607,17 @@ function Checkout() {
 
       {selectedAddress && (
         <div className={styles.deliveryInfo}>
-          Entregar em: {selectedAddress.streetType}{" "}
-          {selectedAddress.street}, {selectedAddress.number} -{" "}
+          Entregar em:{" "}
+          {selectedAddress.streetType}{" "}
+          {selectedAddress.street},{" "}
+          {selectedAddress.number} -{" "}
           {selectedAddress.city}
         </div>
       )}
 
-      <h4 className={styles.sectionTitle}>Cupons</h4>
+      <h4 className={styles.sectionTitle}>
+        Cupons
+      </h4>
 
       <div className={styles.couponRow}>
         <input
@@ -538,7 +625,9 @@ function Checkout() {
           type="text"
           placeholder="Digite o código do cupom"
           value={couponCode}
-          onChange={(e) => setCouponCode(e.target.value)}
+          onChange={e =>
+            setCouponCode(e.target.value)
+          }
         />
 
         <button
@@ -555,14 +644,26 @@ function Checkout() {
         </p>
       )}
 
+      {/* Cupons aplicados */}
       {appliedCoupons.map(coupon => (
-        <p
+        <div
           key={coupon.id}
           className={styles.couponApplied}
         >
-          {coupon.couponCode} - R$
-          {coupon.couponValue.toFixed(2)}
-        </p>
+          <span>
+            {coupon.couponCode} - R$
+            {coupon.couponValue.toFixed(2)}
+          </span>
+
+          <button
+            type="button"
+            onClick={() =>
+              handleRemoveCoupon(coupon.id)
+            }
+          >
+            Excluir
+          </button>
+        </div>
       ))}
 
       <h4 className={styles.sectionTitle}>
@@ -589,25 +690,33 @@ function Checkout() {
               }
             />
 
-            {card.brand} **** {card.lastFourDigits} -{" "}
+            {card.brand} ****{" "}
+            {card.lastFourDigits} -{" "}
             {card.holderName}
 
             {card.isPreferred && (
-              <span className={styles.preferred}>
+              <span
+                className={styles.preferred}
+              >
                 Preferencial
               </span>
             )}
           </label>
 
-          {cardPayments[card.id] !== undefined && (
+          {cardPayments[card.id] !==
+            undefined && (
             <input
-              className={styles.cardAmountInput}
+              className={
+                styles.cardAmountInput
+              }
               type="number"
               min={0}
               step={0.01}
               placeholder="Valor"
-              value={cardPayments[card.id]}
-              onChange={(e) =>
+              value={
+                cardPayments[card.id]
+              }
+              onChange={e =>
                 handleCardAmountChange(
                   card.id,
                   Number(e.target.value)
@@ -620,7 +729,9 @@ function Checkout() {
 
       <button
         className={styles.actionButton}
-        onClick={() => setShowNewCard(true)}
+        onClick={() =>
+          setShowNewCard(true)
+        }
       >
         Novo cartão
       </button>
@@ -634,7 +745,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Número do cartão"
               value={newCard.cardNumber}
-              onChange={(e) =>
+              onChange={e =>
                 setNewCard({
                   ...newCard,
                   cardNumber: e.target.value
@@ -646,7 +757,7 @@ function Checkout() {
               className={styles.modalInput}
               placeholder="Nome impresso"
               value={newCard.holderName}
-              onChange={(e) =>
+              onChange={e =>
                 setNewCard({
                   ...newCard,
                   holderName: e.target.value
@@ -657,7 +768,7 @@ function Checkout() {
             <select
               className={styles.modalSelect}
               value={newCard.brand}
-              onChange={(e) =>
+              onChange={e =>
                 setNewCard({
                   ...newCard,
                   brand: e.target.value
@@ -668,9 +779,18 @@ function Checkout() {
                 Selecione a bandeira
               </option>
 
-              <option value="Visa">Visa</option>
-              <option value="Mastercard">Mastercard</option>
-              <option value="Elo">Elo</option>
+              <option value="Visa">
+                Visa
+              </option>
+
+              <option value="Mastercard">
+                Mastercard
+              </option>
+
+              <option value="Elo">
+                Elo
+              </option>
+
               <option value="American Express">
                 American Express
               </option>
@@ -679,11 +799,14 @@ function Checkout() {
             <input
               className={styles.modalInput}
               placeholder="Mês (ex: 12)"
-              value={newCard.expirationMonth}
-              onChange={(e) =>
+              value={
+                newCard.expirationMonth
+              }
+              onChange={e =>
                 setNewCard({
                   ...newCard,
-                  expirationMonth: e.target.value
+                  expirationMonth:
+                    e.target.value
                 })
               }
             />
@@ -691,11 +814,14 @@ function Checkout() {
             <input
               className={styles.modalInput}
               placeholder="Ano (ex: 2027)"
-              value={newCard.expirationYear}
-              onChange={(e) =>
+              value={
+                newCard.expirationYear
+              }
+              onChange={e =>
                 setNewCard({
                   ...newCard,
-                  expirationYear: e.target.value
+                  expirationYear:
+                    e.target.value
                 })
               }
             />
@@ -708,8 +834,12 @@ function Checkout() {
             </button>
 
             <button
-              className={styles.modalButtonCancel}
-              onClick={() => setShowNewCard(false)}
+              className={
+                styles.modalButtonCancel
+              }
+              onClick={() =>
+                setShowNewCard(false)
+              }
             >
               Cancelar
             </button>
@@ -723,11 +853,13 @@ function Checkout() {
         </h4>
 
         <p>
-          Subtotal: R${subtotal.toFixed(2)}
+          Subtotal: R$
+          {subtotal.toFixed(2)}
         </p>
 
         <p>
-          Frete: R${frete.toFixed(2)}
+          Frete: R$
+          {frete.toFixed(2)}
         </p>
 
         {couponDiscount > 0 && (
@@ -738,7 +870,8 @@ function Checkout() {
         )}
 
         <p className={styles.totalPrice}>
-          Total: R${totalAfterCoupons.toFixed(2)}
+          Total: R$
+          {totalAfterCoupons.toFixed(2)}
         </p>
 
         {totalCardPayments > 0 && (
@@ -749,8 +882,13 @@ function Checkout() {
         )}
 
         {remaining > 0.01 && (
-          <p className={styles.remainingWarning}>
-            Restante: R${remaining.toFixed(2)}
+          <p
+            className={
+              styles.remainingWarning
+            }
+          >
+            Restante: R$
+            {remaining.toFixed(2)}
           </p>
         )}
       </div>

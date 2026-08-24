@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import styles from "../styles/register.module.css";
 
 function Register() {
+
+   
+
   // dados pessoais
   const [personal, setPersonal] = useState({
     gender: "",
@@ -122,7 +125,7 @@ function Register() {
       }
     }
 
-    // tudo ok — gera código do cliente (RNF0035)
+    //  gera código do cliente
     setError(null);
     const code = "CLI-" + Date.now().toString().slice(-6);
     setClientCode(code);
