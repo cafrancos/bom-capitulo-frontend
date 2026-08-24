@@ -4,6 +4,13 @@ import styles from "../styles/register.module.css";
 
 function Register() {
 
+
+  //cartão
+  const [creditCard, setCreditCard] = useState({
+    cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "",
+  });
+  const [addCard, setAddCard] = useState(false);
+
   // dados pessoais
   const [personal, setPersonal] = useState({
     gender: "",
@@ -169,10 +176,11 @@ function Register() {
 
       {/* SENHA */}
       <h4 className={styles.sectionTitle}>Senha</h4>
+      <p className={styles.passwordHint}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
       <div className={styles.formGrid}>
         <div>
-          <input className={styles.formInput} type="password" placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className={styles.passwordHint}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
+          <input className={styles.formInput} type="password" placeholder="Insira sua saenha" value={password} onChange={(e) => setPassword(e.target.value)} />
+    
         </div>
         <input className={styles.formInput} type="password" placeholder="Confirmar senha" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
       </div>
@@ -247,6 +255,29 @@ function Register() {
         <div>
           <p className={styles.successMessage}>Cadastro realizado com sucesso!</p>
           <div className={styles.clientCode}>Seu código de cliente: {clientCode}</div>
+        </div>
+      )}
+
+      <h4 className={styles.sectionTitle}>Cartão de Crédito</h4>
+      <label className={styles.checkboxLabel}>
+        <input type="checkbox" checked={addCard} onChange={() => setAddCard(!addCard)} />
+        Desejo cadastrar um cartão de crédito
+      </label>
+
+      {addCard && (
+        <div className={styles.formGrid}>
+          <input className={styles.formInput} placeholder="Número do cartão" value={creditCard.cardNumber} onChange={(e) => setCreditCard({ ...creditCard, cardNumber: e.target.value })} />
+          <input className={styles.formInput} placeholder="Nome impresso no cartão" value={creditCard.holderName} onChange={(e) => setCreditCard({ ...creditCard, holderName: e.target.value })} />
+          <select className={styles.formSelect} value={creditCard.brand} onChange={(e) => setCreditCard({ ...creditCard, brand: e.target.value })}>
+            <option value="">Selecione a bandeira</option>
+            <option value="Visa">Visa</option>
+            <option value="Mastercard">Mastercard</option>
+            <option value="Elo">Elo</option>
+            <option value="American Express">American Express</option>
+          </select>
+          <input className={styles.formInput} placeholder="Mês (ex: 12)" value={creditCard.expirationMonth} onChange={(e) => setCreditCard({ ...creditCard, expirationMonth: e.target.value })} />
+          <input className={styles.formInput} placeholder="Ano (ex: 2027)" value={creditCard.expirationYear} onChange={(e) => setCreditCard({ ...creditCard, expirationYear: e.target.value })} />
+          <input className={styles.formInput} type="password" placeholder="Código de segurança (CVV)" value={creditCard.cvv} onChange={(e) => setCreditCard({ ...creditCard, cvv: e.target.value })} />
         </div>
       )}
 

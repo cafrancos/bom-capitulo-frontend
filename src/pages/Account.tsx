@@ -9,6 +9,8 @@ function Account() {
   const customer = mockCustomers[0];
   const customerCoupons = mockCoupons.filter(c => c.customerId === customer.id);
 
+   
+
   // estado de edição dos dados pessoais
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({

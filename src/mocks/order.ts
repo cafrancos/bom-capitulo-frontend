@@ -147,7 +147,7 @@ export const mockOrders: Order[] = [
       { id: 8, bookId: 10, title: "As 48 Leis do Poder", quantity: 1, unitPrice: 44.20 },
       { id: 9, bookId: 4, title: "A Cabeça do Santo", quantity: 2, unitPrice: 28.60 },
     ],
-    orderStatus: "EXCHANGE_PROCESSED",
+    orderStatus: "ITEM_RECEIVED",
     paymentEntries: [
       { id: 6, amount: 101.40, method: "CREDIT_CARD", creditCardId: 1 },
     ],
