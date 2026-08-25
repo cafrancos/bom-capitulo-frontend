@@ -1,6 +1,5 @@
-import { mockPricingGroups } from "../mocks/princingGroup";
+
 import { mockBooks } from "../mocks/books";
-import { mockStockEntries } from "../mocks/stockEntry";
 import { mockCustomers } from "../mocks/customer";
 import { mockCoupons } from "../mocks/coupons";
 import { useCart } from "../hooks/useCart";
@@ -10,12 +9,15 @@ import type { Address } from "../types/customer/Address";
 import type { CreditCard } from "../types/customer/CreditCard";
 import styles from "../styles/checkout.module.css";
 import { calculatePrice } from "../services/priceService";
+import { useNavigate } from "react-router-dom";
+
 
 
 
 function Checkout() {
   const { items } = useCart();
   const customer = mockCustomers[0];
+   const navigate = useNavigate();
 
   // endereços
   const [extraAddresses, setExtraAddresses] = useState<Address[]>([]);
@@ -139,6 +141,7 @@ function Checkout() {
   function handleApplyCoupon() {
     const foundCoupon = mockCoupons.find(c => c.couponCode === couponCode);
 
+
     if (!foundCoupon) {
       setCouponError("Cupom não encontrado.");
       setTimeout(() => setCouponError(null), 3000);
@@ -216,6 +219,7 @@ function Checkout() {
   // finalizar pedido com RN0036
   function handleFinishOrder() {
     const selectedCards = Object.keys(cardPayments);
+   
 
     // RN0036: verifica se cupons excedem o valor da compra
     if (couponDiscount > totalWithFrete) {
@@ -223,6 +227,7 @@ function Checkout() {
       const newCouponCode = "TROCA-" + Date.now().toString().slice(-6);
       setGeneratedCoupon({ code: newCouponCode, value: difference });
       alert(`Pedido finalizado! Um cupom de troca no valor de R$${difference.toFixed(2)} foi gerado: ${newCouponCode}`);
+      navigate("/meus-pedidos");
       return;
     }
 
@@ -247,6 +252,7 @@ function Checkout() {
     }
 
     alert("Pedido finalizado com sucesso!");
+    navigate("/meus-pedidos");
   }
 
   return (
