@@ -4,42 +4,8 @@ import { mockOrders } from "../mocks/order";
 import { mockCustomers } from "../mocks/customer";
 import type { OrderStatus } from "../types/order/OrderStatus";
 import styles from "../styles/myOrders.module.css";
-
-function translateStatus(status: OrderStatus): string {
-  const translations: Record<OrderStatus, string> = {
-    OPEN: "Em Aberto",
-    PROCESSING: "Em Processamento",
-    PAYMENT_COMPLETED: "Pagamento Realizado",
-    IN_TRANSIT: "Em Trânsito",
-    DELIVERED: "Entregue",
-    CANCELED: "Cancelado",
-    EXCHANGE_REQUESTED: "Troca Solicitada",
-    EXCHANGE_ACCEPTED: "Troca Aceita",
-    EXCHANGE_DENIED: "Troca Negada",
-    ITEM_SHIPPED: "Item Enviado",
-    ITEM_RECEIVED: "Item Recebido",
-    EXCHANGE_PROCESSED: "Troca Processada",
-  };
-  return translations[status] || status;
-}
-
-function getStatusClass(status: OrderStatus): string {
-  const classes: Record<string, string> = {
-    OPEN: styles.statusOpen,
-    PROCESSING: styles.statusProcessing,
-    PAYMENT_COMPLETED: styles.statusPayment,
-    IN_TRANSIT: styles.statusTransit,
-    DELIVERED: styles.statusDelivered,
-    CANCELED: styles.statusCancelled,
-    EXCHANGE_REQUESTED: styles.statusExchangeRequested,
-    EXCHANGE_ACCEPTED: styles.statusExchangeAccepted,
-    EXCHANGE_DENIED: styles.statusExchangeDenied,
-    ITEM_SHIPPED: styles.statusItemShipped,
-    ITEM_RECEIVED: styles.statusItemReceived,
-    EXCHANGE_PROCESSED: styles.statusExchangeProcessed,
-  };
-  return classes[status] || "";
-}
+import { getStatusClass } from "../services/statusStyleService";
+import { translateStatus} from "../services/orderService";
 
 function MyOrders() {
   const customer = mockCustomers[0];
@@ -138,7 +104,7 @@ function MyOrders() {
               <Link to={`/pedido/${order.id}`} className={styles.orderId}>Pedido #{order.id}</Link>
               <span className={styles.orderDate}> — {order.date.split("-").reverse().join("/")} às {order.hour}</span>
             </div>
-            <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus)}`}>
+            <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus, styles)}`}>
               {translateStatus(order.orderStatus)}
             </span>
           </div>

@@ -4,67 +4,13 @@ import { mockOrders } from "../mocks/order";
 import { Chart } from "react-google-charts";
 import type { OrderStatus } from "../types/order/OrderStatus";
 import styles from "../styles/admin.module.css";
+import { translateStatus, getNextStatuses, exchangeStatuses } from "../services/orderService";
+import { getStatusClass } from "../services/statusStyleService";
 
-function translateStatus(status: OrderStatus): string {
-  const translations: Record<OrderStatus, string> = {
-    OPEN: "Em Aberto",
-    PROCESSING: "Em Processamento",
-    PAYMENT_COMPLETED: "Pagamento Realizado",
-    IN_TRANSIT: "Em Trânsito",
-    DELIVERED: "Entregue",
-    CANCELED: "Cancelado",
-    EXCHANGE_REQUESTED: "Troca Solicitada",
-    EXCHANGE_ACCEPTED: "Troca Aceita",
-    EXCHANGE_DENIED: "Troca Negada",
-    ITEM_SHIPPED: "Item Enviado",
-    ITEM_RECEIVED: "Item Recebido",
-    EXCHANGE_PROCESSED: "Troca Processada",
-  };
-  return translations[status] || status;
-}
 
-function getStatusClass(status: OrderStatus): string {
-  const classes: Record<string, string> = {
-    OPEN: styles.statusOpen,
-    PROCESSING: styles.statusProcessing,
-    PAYMENT_COMPLETED: styles.statusPayment,
-    IN_TRANSIT: styles.statusTransit,
-    DELIVERED: styles.statusDelivered,
-    CANCELED: styles.statusCancelled,
-    EXCHANGE_REQUESTED: styles.statusExchangeRequested,
-    EXCHANGE_ACCEPTED: styles.statusExchangeAccepted,
-    EXCHANGE_DENIED: styles.statusExchangeDenied,
-    ITEM_SHIPPED: styles.statusItemShipped,
-    ITEM_RECEIVED: styles.statusItemReceived,
-    EXCHANGE_PROCESSED: styles.statusExchangeProcessed,
-  };
-  return classes[status] || "";
-}
 
-function getNextStatuses(status: OrderStatus): { label: string; status: OrderStatus; isDanger?: boolean }[] {
-  switch (status) {
-    case "OPEN":
-      return [{ label: "Mover para Em Processamento", status: "PROCESSING" }];
-    case "PROCESSING":
-      return [{ label: "Confirmar Pagamento", status: "PAYMENT_COMPLETED" }];
-    case "PAYMENT_COMPLETED":
-      return [{ label: "Enviar para Transporte", status: "IN_TRANSIT" }];
-    case "IN_TRANSIT":
-      return [{ label: "Confirmar Entrega", status: "DELIVERED" }];
-    case "EXCHANGE_REQUESTED":
-      return [
-        { label: "Aceitar Troca", status: "EXCHANGE_ACCEPTED" },
-        { label: "Negar Troca", status: "EXCHANGE_DENIED", isDanger: true },
-      ];
-    default:
-      return [];
-  }
-}
 
-const exchangeStatuses: OrderStatus[] = [
-  "EXCHANGE_REQUESTED", "EXCHANGE_ACCEPTED", "EXCHANGE_DENIED",
-  "ITEM_SHIPPED", "ITEM_RECEIVED", "EXCHANGE_PROCESSED",
-];
+
 
 const allChartMonths = [
   { month: "Jan", date: "2026-01", "Ficção": 1200, "Suspense": 800, "Finanças": 400, "Autoajuda": 600, "Clássico": 300 },
@@ -280,7 +226,7 @@ function Admin() {
                     <span className={styles.orderId}>Pedido #{order.id}</span>
                     <span className={styles.orderDate}> — {order.date.split("-").reverse().join("/")} às {order.hour}</span>
                   </div>
-                  <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus)}`}>{translateStatus(order.orderStatus)}</span>
+                  <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus, styles)}`}>{translateStatus(order.orderStatus)}</span>
                 </div>
                 {customer && <p className={styles.customerInfo}>Cliente: {customer.name} — {customer.email}</p>}
                 <div className={styles.orderItems}>
@@ -350,7 +296,7 @@ function Admin() {
                     <span className={styles.orderId}>Pedido #{order.id}</span>
                     <span className={styles.orderDate}> — {order.date.split("-").reverse().join("/")} às {order.hour}</span>
                   </div>
-                  <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus)}`}>{translateStatus(order.orderStatus)}</span>
+                  <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus, styles)}`}>{translateStatus(order.orderStatus)}</span>
                 </div>
                 {customer && <p className={styles.customerInfo}>Cliente: {customer.name} — {customer.email}</p>}
                 <div className={styles.orderItems}>

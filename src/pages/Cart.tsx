@@ -5,31 +5,8 @@ import { useCart } from "../hooks/useCart";
 import { mockStock } from "../mocks/stock";
 import cartStyles from "../styles/cart.module.css";
 import { Link } from 'react-router-dom';
+import { calculatePrice } from "../services/priceService";
 
-
-
-function calculatePrice(bookId: number): number {
-  const book = mockBooks.find(book => book.id === bookId);
-  if (!book) {
-    return 0;
-  }
-
-  const pricingGroup = mockPricingGroups.find(group => group.id === book.pricingGroup);
-  if (!pricingGroup) {
-    return 0;
-  }
-
-  const entriesForBook = mockStockEntries.filter(entry => entry.bookId === bookId);
-  if (entriesForBook.length === 0) {
-    return 0;
-  }
-
-  const costValues = entriesForBook.map(entry => entry.costValue);
-  const highestCost = Math.max(...costValues);
-
-  const finalPrice = highestCost + (highestCost * pricingGroup.percentage / 100);
-  return finalPrice;
-}
 
 function Cart() {
   const { items, removeFromCart, updateQuantity } = useCart();

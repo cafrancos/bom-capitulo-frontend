@@ -6,30 +6,7 @@ import catalogStyles from "../styles/catalog.module.css";
 import { useCart } from "../hooks/useCart";
 import { mockStock } from "../mocks/stock";
 import { Link } from "react-router-dom";
-
-
-function calculatePrice(bookId: number): number {
-  const book = mockBooks.find(book => book.id === bookId);
-  if (!book) {
-    return 0;
-  }
-
-  const pricingGroup = mockPricingGroups.find(group => group.id === book.pricingGroup);
-  if (!pricingGroup) {
-    return 0;
-  }
-
-  const entriesForBook = mockStockEntries.filter(entry => entry.bookId === bookId);
-  if (entriesForBook.length === 0) {
-    return 0;
-  }
-
-  const costValues = entriesForBook.map(entry => entry.costValue);
-  const highestCost = Math.max(...costValues);
-
-  const finalPrice = highestCost + (highestCost * pricingGroup.percentage / 100);
-  return finalPrice;
-}
+import { calculatePrice } from "../services/priceService";
 
 function Catalog() {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
