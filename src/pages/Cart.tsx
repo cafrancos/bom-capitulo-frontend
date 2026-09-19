@@ -1,6 +1,4 @@
 import { mockBooks } from "../mocks/books";
-import { mockPricingGroups } from "../mocks/princingGroup";
-import { mockStockEntries } from "../mocks/stockEntry";
 import { useCart } from "../hooks/useCart";
 import { mockStock } from "../mocks/stock";
 import cartStyles from "../styles/cart.module.css";
