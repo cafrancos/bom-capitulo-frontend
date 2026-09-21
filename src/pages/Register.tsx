@@ -5,7 +5,7 @@ import { createCustomer } from '../services/customerService';
 import { createPhone } from '../services/phoneService';
 import { createAddress } from '../services/addressService';
 import { createCreditCard } from '../services/creditCardService';
-import styles from '../styles/register.module.css';
+import styles from '../styles/Register.module.css';
 import { IMaskInput } from 'react-imask';
 
 function Register() {
@@ -264,7 +264,8 @@ function Register() {
   return (
     <>
     <div className={styles.registerPage}>
-      <h3 className={styles.registerTitle}>Cadastro de Cliente</h3>
+      <h1 className={styles.registerTitle}>Cadastro de Cliente</h1>
+      <p className={styles.registerSubtitle}>Preencha os dados abaixo para criar sua conta</p>
 
       {/* DADOS PESSOAIS */}
       <h4 className={styles.sectionTitle}>Dados Pessoais</h4>
@@ -345,7 +346,7 @@ function Register() {
       <h4 className={styles.sectionTitle}>Senha</h4>
       <p className={styles.passwordHint}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
       <div className={styles.formGrid}>
-        <div style={{ position: 'relative' }}>
+        <div className={styles.passwordFieldWrapper}>
           <input
             className={styles.formInput}
             type={showPassword ? 'text' : 'password'}
@@ -355,14 +356,14 @@ function Register() {
           />
           <button
             type="button"
+            className={styles.passwordToggleButton}
             onClick={() => setShowPassword(!showPassword)}
-            style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             {showPassword ? '🙈' : '👁️'}
           </button>
         </div>
 
-        <div style={{ position: 'relative' }}>
+        <div className={styles.passwordFieldWrapper}>
           <input
             className={styles.formInput}
             type={showConfirmPassword ? 'text' : 'password'}
@@ -372,8 +373,8 @@ function Register() {
           />
           <button
             type="button"
+            className={styles.passwordToggleButton}
             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             {showConfirmPassword ? '🙈' : '👁️'}
           </button>
@@ -463,15 +464,8 @@ function Register() {
         </div>
       )}
 
-      {/* ERROS E AÇÕES */}
+      {/* ERROS */}
       {error && <p className={styles.errorMessage}>{error}</p>}
-
-      {clientCode && (
-        <div>
-          <p className={styles.successMessage}>Cadastro realizado com sucesso!</p>
-          <div className={styles.clientCode}>Seu código de cliente: {clientCode}</div>
-        </div>
-      )}
 
       {/* CARTÃO DE CRÉDITO */}
       <h4 className={styles.sectionTitle}>Cartão de Crédito</h4>
@@ -525,60 +519,14 @@ function Register() {
     </div>
 
     {clientCode && createPortal(
-      <div style={{
-        position: 'fixed',
-        top: 0, left: 0, right: 0, bottom: 0,
-        backgroundColor: 'rgba(0,0,0,0.6)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-      }}>
-        <div style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          padding: '40px 36px',
-          textAlign: 'center',
-          maxWidth: '420px',
-          width: '90%',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-        }}>
-          
-          <h3 style={{ fontSize: '20px', fontWeight: 'bold', color: '#1B4965', marginBottom: '8px' }}>
-            Cadastro realizado com sucesso!
-          </h3>
-          <p style={{ fontSize: '13px', color: '#666', marginBottom: '16px' }}>
-            Guarde seu código de cliente:
-          </p>
-          <div style={{
-            backgroundColor: '#eef4ff',
-            border: '2px solid #1B4965',
-            borderRadius: '8px',
-            padding: '16px',
-            fontSize: '28px',
-            fontWeight: 'bold',
-            color: '#1B4965',
-            letterSpacing: '3px',
-            marginBottom: '12px',
-          }}>
-            {clientCode}
-          </div>
-          <p style={{ fontSize: '12px', color: '#999', marginBottom: '28px' }}>
-            Use este código para identificar sua conta.
-          </p>
-          <button
-            style={{
-              backgroundColor: '#1B4965',
-              color: '#F5EFE0',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '12px 48px',
-              fontSize: '16px',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-            }}
-            onClick={() => navigate('/')}
-          >
+      <div className={styles.modalOverlay}>
+        <div className={styles.modalBox}>
+          <div className={styles.modalIcon}>✅</div>
+          <h3 className={styles.modalTitle}>Cadastro realizado com sucesso!</h3>
+          <p className={styles.modalSubtitle}>Guarde seu código de cliente:</p>
+          <div className={styles.modalCode}>{clientCode}</div>
+          <p className={styles.modalHint}>Use este código para identificar sua conta.</p>
+          <button className={styles.modalButton} onClick={() => navigate('/')}>
             OK — Ir para o Login
           </button>
         </div>

@@ -1,163 +1,295 @@
 .accountPage {
-  max-width: 800px;
+  --color-primary: #1b4965;
+  --color-primary-dark: #10303f;
+  --color-primary-soft: rgba(27, 73, 101, 0.1);
+  --color-text: #3e2a20;
+  --color-text-muted: #5a4436;
+  --color-cream: #f5efe0;
+  --color-border: #e6decb;
+  --color-danger: #c0240f;
+  --color-danger-dark: #9e1e0c;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 3px rgba(62, 42, 32, 0.08);
+  --shadow-md: 0 6px 20px rgba(62, 42, 32, 0.1);
+  --color-input-border: rgba(27, 73, 101, 0.4);
+
+  max-width: 880px;
   margin: 0 auto;
-  padding: 24px;
-  font-family: Arial, sans-serif;
+  padding: 40px 24px 72px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--color-text);
+}
+
+.pageHeader {
+  margin-bottom: 8px;
 }
 
 .accountTitle {
-  font-size: 40px;
-  font-weight: bold;
-  color: #3E2A20;
-  margin: 20px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.pageSubtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin: 0 0 32px;
 }
 
 .sectionTitle {
-  font-size: 20px;
-  font-weight: bold;
-  color: #1B4965;
-  margin: 24px 0 12px;
-  border-bottom: 2px solid #1B4965;
-  padding-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 40px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+  letter-spacing: 0.01em;
+}
+
+.sectionTitle::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  background-color: var(--color-primary);
+  border-radius: 999px;
 }
 
 .infoGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 18px 24px;
 }
 
 .infoLabel {
-  font-size: 15px;
-  font-weight: 550;
-  color: #3E2A20;
-  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 4px;
 }
 
 .infoValue {
-  font-size: 16px;
-  color: #3E2A20;
+  font-size: 15px;
+  color: var(--color-text);
   font-weight: 500;
-  margin: 0 0 8px;
+  margin: 0 0 4px;
 }
 
 .addressCard {
-  background-color: white;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 12px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  background-color: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.addressCard:hover {
+  box-shadow: var(--shadow-md);
 }
 
 .addressName {
   font-size: 15px;
-  font-weight: bold;
-  color: #1B4965;
-  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0 0 10px;
 }
 
 .cardItem {
-  background-color: white;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 12px;
+  background-color: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px 24px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.cardItem:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.cardItemTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .cardInfo {
-  font-size: 16px;
-  color: #3E2A20;
+  font-size: 15px;
+  color: var(--color-text);
   font-weight: 500;
-  margin: 0 0 8px;
+  margin: 0;
 }
 
 .preferred {
-  background-color: #1B4965;
-  color: #F5EFE0;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
   font-size: 11px;
-  padding: 2px 8px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 4px 10px;
   border-radius: 999px;
 }
 
 .actionButton {
-  padding: 10px 24px;
-  background-color: #1B4965;
-  color: #F5EFE0;
+  padding: 10px 22px;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 600;
   cursor: pointer;
   margin-top: 8px;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .actionButton:hover {
-  background-color: #10303F;
+  background-color: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(27, 73, 101, 0.25);
+}
+
+.actionButton:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.actionButton:focus-visible {
+  outline: 3px solid var(--color-primary-soft);
+  outline-offset: 2px;
 }
 
 .noData {
   font-size: 14px;
-  color: #5A4436;
+  color: var(--color-text-muted);
   font-style: italic;
+}
+
+.loadingState {
+  padding: 40px;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.passwordHint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.passwordError {
+  color: var(--color-danger);
+  font-size: 13px;
 }
 
 .editInput {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
   font-size: 14px;
-  background-color: #F5EFE0;
-  color: #3E2A20;
+  background-color: var(--color-cream);
+  color: var(--color-text);
   font-weight: 500;
   box-sizing: border-box;
   outline: none;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.editInput:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .buttonRow {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 12px;
+  align-items: center;
+}
+
+.buttonRowEnd {
+  justify-content: flex-end;
 }
 
 .cancelButton {
-  padding: 10px 24px;
+  padding: 10px 22px;
   background-color: transparent;
-  color: #1B4965;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 600;
   cursor: pointer;
   margin-top: 8px;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
 }
 
-
-
 .cancelButton:hover {
-  background-color: #F5EFE0;
+  background-color: var(--color-primary-soft);
+  transform: translateY(-1px);
+}
+
+.cancelButton:active {
+  transform: translateY(0);
+}
+
+.cancelButton:focus-visible {
+  outline: 3px solid var(--color-primary-soft);
+  outline-offset: 2px;
 }
 
 .inactivateButton {
-  padding: 10px 24px;
-  background-color: #c0240f;
-  color: #F5EFE0;
+  padding: 10px 22px;
+  background-color: var(--color-danger);
+  color: var(--color-cream);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 600;
   cursor: pointer;
   margin-top: 8px;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .inactivateButton:hover {
-  background-color: #9e1e0c;
+  background-color: var(--color-danger-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(192, 36, 15, 0.25);
+}
+
+.inactivateButton:active {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 .modalOverlay {
@@ -166,48 +298,112 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(62, 42, 32, 0.45);
+  backdrop-filter: blur(2px);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
+  animation: fadeIn 0.15s ease;
 }
 
 .modal {
-  background-color: white;
-  padding: 30px;
-  border-radius: 10px;
-  border: 3px solid #1B4965;
-  width: 350px;
-  max-height: 60vh;
-  overflow-y: scroll;
+  background-color: #fff;
+  padding: 32px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  width: min(380px, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
   text-align: center;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 40px rgba(62, 42, 32, 0.25);
+  animation: scaleIn 0.18s ease;
 }
 
 .modal h3 {
   margin-top: 0;
-  color: #1B4965;
+  color: var(--color-primary);
   font-size: 20px;
+  font-weight: 700;
 }
 
 .modal p {
   margin-bottom: 20px;
-  color: #3E2A20;
+  color: var(--color-text);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .usedBadge {
-  background-color: #c0240f;
-  color: #F5EFE0;
+  background-color: var(--color-danger);
+  color: var(--color-cream);
   font-size: 11px;
-  padding: 2px 8px;
+  font-weight: 600;
+  padding: 4px 10px;
   border-radius: 999px;
 }
 
 .availableBadge {
-  background-color: #1B4965;
-  color: #F5EFE0;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
   font-size: 11px;
-  padding: 2px 8px;
+  font-weight: 600;
+  padding: 4px 10px;
   border-radius: 999px;
+}
+
+.preferredButton {
+  padding: 5px 14px;
+  background-color: transparent !important;
+  color: var(--color-primary) !important;
+  border: 1px solid var(--color-primary) !important;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  margin-top: 0;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.preferredButton:hover {
+  background-color: var(--color-primary) !important;
+  color: var(--color-cream) !important;
+}
+
+@media (max-width: 520px) {
+  .accountPage {
+    padding: 28px 16px 56px;
+  }
+
+  .accountTitle {
+    font-size: 28px;
+  }
+
+  .infoGrid {
+    grid-template-columns: 1fr;
+  }
 }

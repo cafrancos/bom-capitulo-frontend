@@ -49,3 +49,10 @@ export const deactivateCustomer = async (id: number) => {
   const response = await api.patch(`/customers/${id}/deactivate`);
   return response.data;
 };
+
+// Login do cliente
+export const loginCustomer = async (id: number, password: string) => {
+  const response = await api.post('/customers/login', { id, password });
+  return response.data;
+};
+

@@ -2,107 +2,143 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import loginStyles from "../styles/Login.module.css";
 import type { UserType } from "../types/login/User";
+import { loginCustomer } from "../services/customerService";
 
 function Login() {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [userType, setUserType] = useState<UserType>("Customer");
-    const [showModal, setShowModal] = useState(false);
+  const [clientCode, setClientCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [userType, setUserType] = useState<UserType>("Customer");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
-    function handleLogin() {
-    if (!email || !password) {
-        setShowModal(true);
-        return;
-    }
+  async function handleLogin() {
+    
+    setError(null);
+
     if (userType === "Admin") {
-        navigate("/admin");
-    } else {
-        navigate("/catalog");
-    }
-}
-
-    function handleRegister() {
-        
-        navigate("/cadastro");
+      // Admin ainda usa fluxo simples (sem backend por enquanto)
+      if (!password) {
+        setError("Preencha a senha.");
+        return;
+      }
+      navigate("/admin");
+      return;
     }
 
-    return (
-        <div className={loginStyles.loginPage}>
+    // Validação cliente
+    if (!clientCode || !password) {
+      setError("Preencha o código de cliente e a senha.");
+      return;
+    }
 
-            <div className={loginStyles.loginCard}>
+    // Extrai o número do código CLI-X
+    const cleanCode = clientCode.replace(/\D/g, '');
+    if (!cleanCode) {
+      setError("Código de cliente inválido. Ex: CLI-41");
+      return;
+    }
 
-                <h3 className={loginStyles.loginTitle}>
-                    Login
-                </h3>
+    setLoading(true);
+    try {
+      const customer = await loginCustomer(Number(cleanCode), password);
 
-                <p>Selecione o tipo de usuário</p>
+      // Salva o cliente no sessionStorage para uso nas outras páginas
+      sessionStorage.setItem('customer', JSON.stringify(customer));
 
-                <select
-                    className={loginStyles.loginInput}
-                    value={userType}
-                    onChange={(e) => setUserType(e.target.value as UserType)}
-                    >
-                    <option className={loginStyles.loginOption} value="Customer">Cliente</option>
-                    <option className={loginStyles.loginOption} value="Admin">Administrador</option>
-                </select>
-                {userType === "Customer" && (
-                    <button className={loginStyles.loginButton} onClick={handleRegister}>
-                        Não possui conta? Clique aqui para se cadastrar.
-                    </button>
-                )}
+      navigate("/catalogo");
+    } catch (err: any) {
+      const message = err.response?.data?.message;
+      if (message === 'Código de cliente não encontrado') {
+        setError('Código de cliente não encontrado.');
+      } else if (message === 'Senha incorreta') {
+        setError('Senha incorreta.');
+      } else if (message === 'Esta conta está inativa') {
+        setError('Esta conta está inativa. Entre em contato com o suporte.');
+      } else {
+        setError('Erro ao fazer login. Tente novamente.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
 
-                <input
-                    className={loginStyles.loginInput}
-                    type="email"
-                    placeholder="E-mail"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                />
+  return (
+    <div className={loginStyles.loginPage}>
+      <div className={loginStyles.loginCard}>
 
-                <input
-                    className={loginStyles.loginInput}
-                    type="password"
-                    placeholder="Senha"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                />
+        <h1 className={loginStyles.loginTitle}>Login</h1>
+        <p className={loginStyles.loginSubtitle}>Entre para continuar suas compras</p>
 
-                <button
-                    className={loginStyles.loginButton}
-                    onClick={handleLogin}
-                >
-                    Entrar
-                </button>
+        <p className={loginStyles.fieldLabel}>Tipo de usuário</p>
+        <select
+          className={loginStyles.loginInput}
+          value={userType}
+          onChange={(e) => setUserType(e.target.value as UserType)}
+        >
+          <option value="Customer">Cliente</option>
+          <option value="Admin">Administrador</option>
+        </select>
 
-            </div>
+        {userType === "Customer" && (
+          <button
+            className={loginStyles.registerLink}
+            onClick={() => navigate("/cadastro")}
+          >
+            Não possui conta? Clique aqui para se cadastrar.
+          </button>
+        )}
 
-            {showModal && (
-                <div className={loginStyles.modalOverlay}>
+        {userType === "Customer" ? (
+          <input
+            className={loginStyles.loginInput}
+            type="text"
+            placeholder="Código de cliente (ex: CLI-41)"
+            value={clientCode}
+            onChange={(e) => setClientCode(e.target.value)}
+          />
+        ) : (
+          <input
+            className={loginStyles.loginInput}
+            type="text"
+            placeholder="Usuário"
+            value={clientCode}
+            onChange={(e) => setClientCode(e.target.value)}
+          />
+        )}
 
-                    <div className={loginStyles.modal}>
-
-                        <h3>Atenção</h3>
-
-                        <p>
-                            Preencha o e-mail e a senha.
-                        </p>
-
-                        <button
-                            className={loginStyles.modalButton}
-                            onClick={() => setShowModal(false)}
-                        >
-                            OK
-                        </button>
-
-                    </div>
-
-                </div>
-            )}
-
+        <div className={loginStyles.passwordFieldWrapper}>
+          <input
+            className={loginStyles.loginInput}
+            type={showPassword ? "text" : "password"}
+            placeholder="Senha"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button
+            type="button"
+            className={loginStyles.passwordToggleButton}
+            onClick={() => setShowPassword(!showPassword)}
+          >
+            {showPassword ? "🙈" : "👁️"}
+          </button>
         </div>
-    );
+
+        {error && <p className={loginStyles.errorMessage}>{error}</p>}
+
+        <button
+          className={loginStyles.loginButton}
+          onClick={handleLogin}
+          disabled={loading}
+        >
+          {loading ? 'Entrando...' : 'Entrar'}
+        </button>
+
+      </div>
+    </div>
+  );
 }
 
 export default Login;

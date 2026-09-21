@@ -1,62 +1,41 @@
-import { mockCustomers } from "../mocks/customer";
-import { mockCoupons } from "../mocks/coupons";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import styles from "../styles/Account.module.css";
 import type { Address } from "../types/customer/Address";
 import type { CreditCard } from "../types/customer/CreditCard";
-import styles from "../styles/account.module.css";
+import { getCustomerById, updateCustomer, deactivateCustomer } from "../services/customerService";
+import { getAddresses, createAddress, updateAddress, deleteAddress } from "../services/addressService";
+import { getPhones, updatePhone } from "../services/phoneService";
+import { getCreditCards, createCreditCard, updateCreditCard, deleteCreditCard } from "../services/creditCardService";
+import { IMaskInput } from 'react-imask';
 
 function Account() {
-  const customer = mockCustomers[0];
-  const customerCoupons = mockCoupons.filter(c => c.customerId === customer.id);
+  const navigate = useNavigate();
 
-   
+  // ── dados do backend ───────────────────────────────────────────────
+  const [customer, setCustomer] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [phones, setPhones] = useState<any[]>([]);
+  const [deliveryAddresses, setDeliveryAddresses] = useState<Address[]>([]);
+  const [creditCards, setCreditCards] = useState<CreditCard[]>([]);
 
-  // estado de edição dos dados pessoais
+  // ── edição de dados pessoais ───────────────────────────────────────
   const [isEditing, setIsEditing] = useState(false);
-  const [editData, setEditData] = useState({
-    name: customer.name,
-    email: customer.email,
-    gender: customer.gender,
-    birthDate: customer.birthDate,
-    cpf: customer.cpf,
-    phoneType: customer.phones[0]?.type || "",
-    phoneAreaCode: customer.phones[0]?.areaCode || "",
-    phoneNumber: customer.phones[0]?.number || "",
-  });
+  const [editData, setEditData] = useState<any>({});
 
-  // estado de inativação
+  // ── inativação ─────────────────────────────────────────────────────
   const [showInactivateModal, setShowInactivateModal] = useState(false);
   const [isInactivated, setIsInactivated] = useState(false);
 
-  // estado de alterar senha
+  // ── alterar senha ──────────────────────────────────────────────────
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordForm, setPasswordForm] = useState({
-    currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  // endereço residencial editável
-  const [residentialAddr, setResidentialAddr] = useState(customer.residentialAddress);
-  const [showResidentialModal, setShowResidentialModal] = useState(false);
-  const [residentialForm, setResidentialForm] = useState({
-    identifierName: customer.residentialAddress.identifierName,
-    residenceType: customer.residentialAddress.residenceType,
-    streetType: customer.residentialAddress.streetType,
-    street: customer.residentialAddress.street,
-    number: customer.residentialAddress.number,
-    complement: customer.residentialAddress.complement || "",
-    neighborhood: customer.residentialAddress.neighborhood,
-    city: customer.residentialAddress.city,
-    state: customer.residentialAddress.state,
-    country: customer.residentialAddress.country,
-    zipCode: customer.residentialAddress.zipCode,
-    notes: customer.residentialAddress.notes || "",
-  });
-
-  // endereços de entrega editáveis
-  const [deliveryAddresses, setDeliveryAddresses] = useState(customer.deliveryAddresses);
+  // ── endereços ──────────────────────────────────────────────────────
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [addressForm, setAddressForm] = useState({
@@ -65,43 +44,105 @@ function Account() {
     state: "", country: "Brasil", zipCode: "", notes: "",
   });
 
-  // cartões editáveis
-  const [creditCards, setCreditCards] = useState(customer.creditCards);
+  // ── cartões ────────────────────────────────────────────────────────
   const [showCardModal, setShowCardModal] = useState(false);
   const [cardForm, setCardForm] = useState({
-    cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "",
+    cardNumber: "", holderName: "", brand: "",
+    expirationMonth: "", expirationYear: "", cvv: "",
   });
 
-  function handleSaveEdit() {
-    if (!editData.name || !editData.email || !editData.cpf) {
+  // ── telefone ───────────────────────────────────────────────────────
+  const [showPhoneModal, setShowPhoneModal] = useState(false);
+  const [editingPhoneId, setEditingPhoneId] = useState<number | null>(null);
+  const [phoneForm, setPhoneForm] = useState({
+    type: "", areaCode: "", number: "",
+  });
+
+  // ── carregar dados do backend ──────────────────────────────────────
+  useEffect(() => {
+    const stored = sessionStorage.getItem('customer');
+    if (!stored) {
+      navigate('/');
+      return;
+    }
+    const logged = JSON.parse(stored);
+
+    async function loadData() {
+      try {
+        const data = await getCustomerById(logged.id);
+        setCustomer(data);
+        setEditData({
+          name: data.name,
+          email: data.email,
+          gender: data.gender || '',
+          birthDate: data.birthDate ? data.birthDate.split('T')[0] : '',
+          cpf: data.cpf,
+        });
+
+        const phonesData = await getPhones(logged.id);
+        setPhones(phonesData);
+
+        const addressesData = await getAddresses(logged.id);
+        setDeliveryAddresses(addressesData);
+
+        const cardsData = await getCreditCards(logged.id);
+        setCreditCards(cardsData);
+
+      } catch {
+        navigate('/');
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, [navigate]);
+
+  // ── handlers ───────────────────────────────────────────────────────
+
+  async function handleSaveEdit() {
+    if (!editData.name || !editData.email) {
       alert("Preencha todos os campos obrigatórios.");
       return;
     }
-    alert("Dados atualizados com sucesso!");
-    setIsEditing(false);
+    try {
+      await updateCustomer(customer.id, {
+        name: editData.name,
+        email: editData.email,
+        gender: editData.gender,
+        birthDate: editData.birthDate,
+      });
+      setCustomer({ ...customer, ...editData });
+      setIsEditing(false);
+      alert("Dados atualizados com sucesso!");
+    } catch {
+      alert("Erro ao atualizar dados.");
+    }
   }
 
   function handleCancelEdit() {
     setEditData({
       name: customer.name,
       email: customer.email,
-      gender: customer.gender,
-      birthDate: customer.birthDate,
+      gender: customer.gender || '',
+      birthDate: customer.birthDate ? customer.birthDate.split('T')[0] : '',
       cpf: customer.cpf,
-      phoneType: customer.phones[0]?.type || "",
-      phoneAreaCode: customer.phones[0]?.areaCode || "",
-      phoneNumber: customer.phones[0]?.number || "",
     });
     setIsEditing(false);
   }
 
-  function handleInactivate() {
-    setIsInactivated(true);
-    setShowInactivateModal(false);
+  async function handleInactivate() {
+    try {
+      await deactivateCustomer(customer.id);
+      sessionStorage.removeItem('customer');
+      setIsInactivated(true);
+      setShowInactivateModal(false);
+    } catch {
+      alert("Erro ao inativar conta.");
+    }
   }
 
-  function handleChangePassword() {
-    if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
+  async function handleChangePassword() {
+    if (!passwordForm.newPassword || !passwordForm.confirmPassword) {
       setPasswordError("Preencha todos os campos.");
       return;
     }
@@ -116,28 +157,48 @@ function Account() {
       setPasswordError("As senhas não coincidem.");
       return;
     }
-    setPasswordError(null);
-    setShowPasswordModal(false);
-    setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-    alert("Senha alterada com sucesso!");
+    try {
+      await updateCustomer(customer.id, {
+        password: passwordForm.newPassword,
+        confirmPassword: passwordForm.confirmPassword,
+      });
+      setPasswordError(null);
+      setShowPasswordModal(false);
+      setPasswordForm({ newPassword: "", confirmPassword: "" });
+      alert("Senha alterada com sucesso!");
+    } catch {
+      setPasswordError("Erro ao alterar senha.");
+    }
   }
 
-  function handleSaveResidential() {
-    if (!residentialForm.street || !residentialForm.number || !residentialForm.city || !residentialForm.zipCode) {
-      alert("Preencha os campos obrigatórios do endereço.");
+  function handleEditPhone(phone: any) {
+    setEditingPhoneId(phone.id);
+    setPhoneForm({
+      type: phone.type || "",
+      areaCode: phone.areaCode || "",
+      number: phone.number || "",
+    });
+    setShowPhoneModal(true);
+  }
+
+  async function handleSavePhone() {
+    if (!phoneForm.type || !phoneForm.areaCode || !phoneForm.number) {
+      alert("Preencha todos os campos do telefone.");
       return;
     }
-    setResidentialAddr({
-      ...residentialAddr,
-      ...residentialForm,
-      complement: residentialForm.complement || undefined,
-      notes: residentialForm.notes || undefined,
-    });
-    setShowResidentialModal(false);
+    try {
+      if (editingPhoneId) {
+        await updatePhone(customer.id, editingPhoneId, phoneForm);
+      }
+      const updated = await getPhones(customer.id);
+      setPhones(updated);
+      setShowPhoneModal(false);
+    } catch {
+      alert("Erro ao salvar telefone.");
+    }
   }
 
-  function handleNewAddress() {
-    setEditingAddressId(null);
+  function handleNewAddress() {    setEditingAddressId(null);
     setAddressForm({
       identifierName: "", residenceType: "", streetType: "", street: "",
       number: "", complement: "", neighborhood: "", city: "",
@@ -146,77 +207,96 @@ function Account() {
     setShowAddressModal(true);
   }
 
-  function handleEditAddress(address: Address) {
+  function handleEditAddress(address: any) {
     setEditingAddressId(address.id);
     setAddressForm({
-      identifierName: address.identifierName,
-      residenceType: address.residenceType,
-      streetType: address.streetType,
-      street: address.street,
-      number: address.number,
+      identifierName: address.identifierName || "",
+      residenceType: address.residenceType || "",
+      streetType: address.streetType || "",
+      street: address.street || "",
+      number: address.number || "",
       complement: address.complement || "",
-      neighborhood: address.neighborhood,
-      city: address.city,
-      state: address.state,
-      country: address.country,
-      zipCode: address.zipCode,
+      neighborhood: address.neighborhood || "",
+      city: address.city || "",
+      state: address.state || "",
+      country: address.country || "Brasil",
+      zipCode: address.zipCode || "",
       notes: address.notes || "",
     });
     setShowAddressModal(true);
   }
 
-  function handleSaveAddress() {
+  async function handleSaveAddress() {
     if (!addressForm.street || !addressForm.number || !addressForm.city || !addressForm.zipCode) {
       alert("Preencha os campos obrigatórios do endereço.");
       return;
     }
-    if (editingAddressId) {
-      setDeliveryAddresses(deliveryAddresses.map(addr =>
-        addr.id === editingAddressId
-          ? { ...addr, ...addressForm, complement: addressForm.complement || undefined, notes: addressForm.notes || undefined }
-          : addr
-      ));
-    } else {
-      const newAddr: Address = {
-        id: Date.now(),
-        ...addressForm,
-        complement: addressForm.complement || undefined,
-        notes: addressForm.notes || undefined,
-      };
-      setDeliveryAddresses([...deliveryAddresses, newAddr]);
+    try {
+      if (editingAddressId) {
+        await updateAddress(customer.id, editingAddressId, addressForm);
+      } else {
+        await createAddress(customer.id, addressForm);
+      }
+      const updated = await getAddresses(customer.id);
+      setDeliveryAddresses(updated);
+      setShowAddressModal(false);
+    } catch {
+      alert("Erro ao salvar endereço.");
     }
-    setShowAddressModal(false);
   }
 
-  function handleSaveCard() {
-    if (!cardForm.cardNumber || !cardForm.holderName || !cardForm.brand || !cardForm.expirationMonth || !cardForm.expirationYear || !cardForm.cvv) {
+  async function handleSaveCard() {
+    if (!cardForm.cardNumber || !cardForm.holderName || !cardForm.brand ||
+        !cardForm.expirationMonth || !cardForm.expirationYear || !cardForm.cvv) {
       alert("Preencha todos os campos do cartão.");
       return;
     }
-    const allowedBrands = ["Visa", "Mastercard", "Elo", "American Express"];
-    if (!allowedBrands.includes(cardForm.brand)) {
-      alert("Bandeira não permitida. Aceitas: " + allowedBrands.join(", "));
-      return;
+    try {
+      await createCreditCard(customer.id, cardForm);
+      const updated = await getCreditCards(customer.id);
+      setCreditCards(updated);
+      setShowCardModal(false);
+      setCardForm({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "" });
+    } catch {
+      alert("Erro ao salvar cartão.");
     }
-    const newCard: CreditCard = {
-      id: Date.now(),
-      token: "tok_" + Date.now(),
-      lastFourDigits: cardForm.cardNumber.slice(-4),
-      brand: cardForm.brand,
-      holderName: cardForm.holderName,
-      expirationMonth: cardForm.expirationMonth,
-      expirationYear: cardForm.expirationYear,
-      isPreferred: creditCards.length === 0,
-      billingAddressId: residentialAddr.id,
-      cvv: Number(cardForm.cvv),
-    };
-    setCreditCards([...creditCards, newCard]);
-    setShowCardModal(false);
-    setCardForm({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "" });
   }
 
-  if (!customer) {
-    return <p>Usuário não encontrado</p>;
+  async function handleDeleteAddress(addressId: number) {
+    if (!confirm("Deseja excluir este endereço?")) return;
+    try {
+      await deleteAddress(customer.id, addressId);
+      const updated = await getAddresses(customer.id);
+      setDeliveryAddresses(updated);
+    } catch {
+      alert("Erro ao excluir endereço.");
+    }
+  }
+
+  async function handleDeleteCard(cardId: number) {
+    if (!confirm("Deseja excluir este cartão?")) return;
+    try {
+      await deleteCreditCard(customer.id, cardId);
+      const updated = await getCreditCards(customer.id);
+      setCreditCards(updated);
+    } catch {
+      alert("Erro ao excluir cartão.");
+    }
+  }
+
+  async function handleSetPreferredCard(cardId: number) {
+    try {
+      await updateCreditCard(customer.id, cardId, { isPreferred: true });
+      const updated = await getCreditCards(customer.id);
+      setCreditCards(updated);
+    } catch {
+      alert("Erro ao definir cartão preferencial.");
+    }
+  }
+
+  // ── guards ─────────────────────────────────────────────────────────
+  if (loading) {
+    return <div className={`${styles.accountPage} ${styles.loadingState}`}>Carregando...</div>;
   }
 
   if (isInactivated) {
@@ -231,9 +311,15 @@ function Account() {
     );
   }
 
+  if (!customer) return null;
+
+  // ── render ─────────────────────────────────────────────────────────
   return (
     <div className={styles.accountPage}>
-      <p className={styles.accountTitle}>Minha conta</p>
+      <div className={styles.pageHeader}>
+        <h1 className={styles.accountTitle}>Minha conta</h1>
+        <p className={styles.pageSubtitle}>Gerencie seus dados pessoais, endereços e formas de pagamento</p>
+      </div>
 
       {/* DADOS PESSOAIS */}
       <h4 className={styles.sectionTitle}>Dados Pessoais</h4>
@@ -250,42 +336,46 @@ function Account() {
             </div>
             <div>
               <p className={styles.infoLabel}>CPF</p>
-              <input className={styles.editInput} value={editData.cpf} onChange={(e) => setEditData({ ...editData, cpf: e.target.value })} />
+              <input className={styles.editInput} value={editData.cpf} disabled />
             </div>
             <div>
               <p className={styles.infoLabel}>Gênero</p>
               <select className={styles.editInput} value={editData.gender} onChange={(e) => setEditData({ ...editData, gender: e.target.value })}>
                 <option value="Masculino">Masculino</option>
                 <option value="Feminino">Feminino</option>
+                <option value="NaoBinario">Não-binário</option>
                 <option value="Outro">Outro</option>
+                <option value="PrefiroNaoInformar">Prefiro não informar</option>
               </select>
             </div>
             <div>
               <p className={styles.infoLabel}>Data de nascimento</p>
-              <input className={styles.editInput} type="text" placeholder="dd/mm/aaaa" value={editData.birthDate.split("-").reverse().join("/")} onChange={(e) => setEditData({ ...editData, birthDate: e.target.value.split("/").reverse().join("-") })} />
+              <input className={styles.editInput} type="date" value={editData.birthDate} onChange={(e) => setEditData({ ...editData, birthDate: e.target.value })} />
             </div>
           </div>
         ) : (
           <div className={styles.infoGrid}>
             <div>
               <p className={styles.infoLabel}>Nome</p>
-              <p className={styles.infoValue}>{editData.name}</p>
+              <p className={styles.infoValue}>{customer.name}</p>
             </div>
             <div>
               <p className={styles.infoLabel}>E-mail</p>
-              <p className={styles.infoValue}>{editData.email}</p>
+              <p className={styles.infoValue}>{customer.email}</p>
             </div>
             <div>
               <p className={styles.infoLabel}>CPF</p>
-              <p className={styles.infoValue}>{editData.cpf}</p>
+              <p className={styles.infoValue}>{customer.cpf}</p>
             </div>
             <div>
               <p className={styles.infoLabel}>Gênero</p>
-              <p className={styles.infoValue}>{editData.gender}</p>
+              <p className={styles.infoValue}>{customer.gender}</p>
             </div>
             <div>
               <p className={styles.infoLabel}>Data de nascimento</p>
-              <p className={styles.infoValue}>{editData.birthDate.split("-").reverse().join("/")}</p>
+              <p className={styles.infoValue}>
+                {customer.birthDate ? new Date(customer.birthDate).toLocaleDateString('pt-BR') : '-'}
+              </p>
             </div>
           </div>
         )}
@@ -296,106 +386,79 @@ function Account() {
             <button className={styles.cancelButton} onClick={handleCancelEdit}>Cancelar</button>
           </div>
         ) : (
-          <button className={styles.actionButton} onClick={() => setIsEditing(true)}>Editar dados</button>
+          <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
+            <button className={styles.actionButton} onClick={() => setIsEditing(true)}>Editar dados</button>
+            <button className={styles.cancelButton} onClick={() => setShowPasswordModal(true)}>Alterar senha</button>
+          </div>
         )}
-
-        <button className={styles.actionButton} onClick={() => setShowPasswordModal(true)}>Alterar senha</button>
       </div>
 
       {/* TELEFONES */}
       <h4 className={styles.sectionTitle}>Telefones</h4>
-      {isEditing ? (
-        <div className={styles.addressCard}>
+      {phones.length === 0 && <p className={styles.noData}>Nenhum telefone cadastrado.</p>}
+      {phones.map((phone: any) => (
+        <div key={phone.id} className={styles.addressCard}>
           <div className={styles.infoGrid}>
             <div>
               <p className={styles.infoLabel}>Tipo</p>
-              <select className={styles.editInput} value={editData.phoneType} onChange={(e) => setEditData({ ...editData, phoneType: e.target.value })}>
-                <option value="Celular">Celular</option>
-                <option value="Residencial">Residencial</option>
-                <option value="Comercial">Comercial</option>
-              </select>
-            </div>
-            <div>
-              <p className={styles.infoLabel}>DDD</p>
-              <input className={styles.editInput} value={editData.phoneAreaCode} onChange={(e) => setEditData({ ...editData, phoneAreaCode: e.target.value })} />
+              <p className={styles.infoValue}>{phone.type}</p>
             </div>
             <div>
               <p className={styles.infoLabel}>Número</p>
-              <input className={styles.editInput} value={editData.phoneNumber} onChange={(e) => setEditData({ ...editData, phoneNumber: e.target.value })} />
+              <p className={styles.infoValue}>({phone.areaCode}) {phone.number}</p>
             </div>
+          </div>
+          <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
+            <button className={styles.actionButton} onClick={() => handleEditPhone(phone)}>Editar</button>
           </div>
         </div>
-      ) : (
-        customer.phones.map(phone => (
-          <div key={phone.id} className={styles.addressCard}>
-            <div className={styles.infoGrid}>
-              <div>
-                <p className={styles.infoLabel}>Tipo</p>
-                <p className={styles.infoValue}>{phone.type}</p>
-              </div>
-              <div>
-                <p className={styles.infoLabel}>Número</p>
-                <p className={styles.infoValue}>({phone.areaCode}) {phone.number}</p>
-              </div>
-            </div>
-          </div>
-        ))
-      )}
+      ))}
 
-      {/* ENDEREÇO RESIDENCIAL */}
-      <h4 className={styles.sectionTitle}>Endereço Residencial</h4>
-      <div className={styles.addressCard}>
-        <p className={styles.addressName}>{residentialAddr.identifierName}</p>
-        <p className={styles.infoValue}>
-          {residentialAddr.streetType} {residentialAddr.street}, {residentialAddr.number}
-        </p>
-        <p className={styles.infoValue}>
-          {residentialAddr.neighborhood} - {residentialAddr.city}, {residentialAddr.state}
-        </p>
-        <p className={styles.infoValue}>CEP: {residentialAddr.zipCode}</p>
-        <button className={styles.actionButton} onClick={() => setShowResidentialModal(true)}>Editar</button>
-      </div>
-
-      {showResidentialModal && (
+      {showPhoneModal && (
         <div className={styles.modalOverlay}>
           <div className={styles.modal}>
-            <h3>Editar endereço residencial</h3>
-            <input className={styles.editInput} placeholder="Nome" value={residentialForm.identifierName} onChange={(e) => setResidentialForm({ ...residentialForm, identifierName: e.target.value })} />
-            <input className={styles.editInput} placeholder="Tipo de residência" value={residentialForm.residenceType} onChange={(e) => setResidentialForm({ ...residentialForm, residenceType: e.target.value })} />
-            <input className={styles.editInput} placeholder="Tipo logradouro" value={residentialForm.streetType} onChange={(e) => setResidentialForm({ ...residentialForm, streetType: e.target.value })} />
-            <input className={styles.editInput} placeholder="Logradouro" value={residentialForm.street} onChange={(e) => setResidentialForm({ ...residentialForm, street: e.target.value })} />
-            <input className={styles.editInput} placeholder="Número" value={residentialForm.number} onChange={(e) => setResidentialForm({ ...residentialForm, number: e.target.value })} />
-            <input className={styles.editInput} placeholder="Complemento" value={residentialForm.complement} onChange={(e) => setResidentialForm({ ...residentialForm, complement: e.target.value })} />
-            <input className={styles.editInput} placeholder="Bairro" value={residentialForm.neighborhood} onChange={(e) => setResidentialForm({ ...residentialForm, neighborhood: e.target.value })} />
-            <input className={styles.editInput} placeholder="Cidade" value={residentialForm.city} onChange={(e) => setResidentialForm({ ...residentialForm, city: e.target.value })} />
-            <input className={styles.editInput} placeholder="Estado" value={residentialForm.state} onChange={(e) => setResidentialForm({ ...residentialForm, state: e.target.value })} />
-            <input className={styles.editInput} placeholder="País" value={residentialForm.country} onChange={(e) => setResidentialForm({ ...residentialForm, country: e.target.value })} />
-            <input className={styles.editInput} placeholder="CEP" value={residentialForm.zipCode} onChange={(e) => setResidentialForm({ ...residentialForm, zipCode: e.target.value })} />
-            <input className={styles.editInput} placeholder="Observações" value={residentialForm.notes} onChange={(e) => setResidentialForm({ ...residentialForm, notes: e.target.value })} />
+            <h3>Editar telefone</h3>
+            <select className={styles.editInput} value={phoneForm.type} onChange={(e) => setPhoneForm({ ...phoneForm, type: e.target.value })}>
+              <option value="">Tipo</option>
+              <option value="Celular">Celular</option>
+              <option value="Residencial">Residencial</option>
+              <option value="Comercial">Comercial</option>
+            </select>
+            <IMaskInput
+              mask="00"
+              className={styles.editInput}
+              placeholder="DDD"
+              value={phoneForm.areaCode}
+              onAccept={(value: string) => setPhoneForm({ ...phoneForm, areaCode: value })}
+            />
+            <IMaskInput
+              mask="00000-0000"
+              className={styles.editInput}
+              placeholder="Número"
+              value={phoneForm.number}
+              onAccept={(value: string) => setPhoneForm({ ...phoneForm, number: value })}
+            />
             <div className={styles.buttonRow}>
-              <button className={styles.actionButton} onClick={handleSaveResidential}>Salvar</button>
-              <button className={styles.cancelButton} onClick={() => setShowResidentialModal(false)}>Cancelar</button>
+              <button className={styles.actionButton} onClick={handleSavePhone}>Salvar</button>
+              <button className={styles.cancelButton} onClick={() => setShowPhoneModal(false)}>Cancelar</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ENDEREÇOS DE ENTREGA */}
-      <h4 className={styles.sectionTitle}>Endereços de Entrega</h4>
-      {deliveryAddresses.length === 0 && (
-        <p className={styles.noData}>Nenhum endereço de entrega cadastrado.</p>
-      )}
-      {deliveryAddresses.map(address => (
+      {/* ENDEREÇOS */}
+      <h4 className={styles.sectionTitle}>Endereços</h4>
+      {deliveryAddresses.length === 0 && <p className={styles.noData}>Nenhum endereço cadastrado.</p>}
+      {deliveryAddresses.map((address: any) => (
         <div key={address.id} className={styles.addressCard}>
           <p className={styles.addressName}>{address.identifierName}</p>
-          <p className={styles.infoValue}>
-            {address.streetType} {address.street}, {address.number}
-          </p>
-          <p className={styles.infoValue}>
-            {address.neighborhood} - {address.city}, {address.state}
-          </p>
+          <p className={styles.infoValue}>{address.residenceType} — {address.streetType} {address.street}, {address.number}</p>
+          <p className={styles.infoValue}>{address.neighborhood} - {address.city}, {address.state}</p>
           <p className={styles.infoValue}>CEP: {address.zipCode}</p>
-          <button className={styles.actionButton} onClick={() => handleEditAddress(address)}>Editar</button>
+          <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
+            <button className={styles.actionButton} onClick={() => handleEditAddress(address)}>Editar</button>
+            <button className={styles.cancelButton} onClick={() => handleDeleteAddress(address.id)}>Excluir</button>
+          </div>
         </div>
       ))}
       <button className={styles.actionButton} onClick={handleNewAddress}>Novo endereço</button>
@@ -405,17 +468,35 @@ function Account() {
           <div className={styles.modal}>
             <h3>{editingAddressId ? "Editar endereço" : "Novo endereço"}</h3>
             <input className={styles.editInput} placeholder="Nome (ex: Casa, Trabalho)" value={addressForm.identifierName} onChange={(e) => setAddressForm({ ...addressForm, identifierName: e.target.value })} />
-            <input className={styles.editInput} placeholder="Tipo de residência" value={addressForm.residenceType} onChange={(e) => setAddressForm({ ...addressForm, residenceType: e.target.value })} />
-            <input className={styles.editInput} placeholder="Tipo logradouro" value={addressForm.streetType} onChange={(e) => setAddressForm({ ...addressForm, streetType: e.target.value })} />
+            <select className={styles.editInput} value={addressForm.residenceType} onChange={(e) => setAddressForm({ ...addressForm, residenceType: e.target.value })}>
+              <option value="">Tipo de residência</option>
+              <option value="Casa">Casa</option>
+              <option value="Apartamento">Apartamento</option>
+              <option value="Condomínio">Condomínio</option>
+              <option value="Outro">Outro</option>
+            </select>
+            <select className={styles.editInput} value={addressForm.streetType} onChange={(e) => setAddressForm({ ...addressForm, streetType: e.target.value })}>
+              <option value="">Tipo logradouro</option>
+              <option value="Rua">Rua</option>
+              <option value="Avenida">Avenida</option>
+              <option value="Travessa">Travessa</option>
+              <option value="Alameda">Alameda</option>
+            </select>
             <input className={styles.editInput} placeholder="Logradouro" value={addressForm.street} onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })} />
             <input className={styles.editInput} placeholder="Número" value={addressForm.number} onChange={(e) => setAddressForm({ ...addressForm, number: e.target.value })} />
-            <input className={styles.editInput} placeholder="Complemento" value={addressForm.complement} onChange={(e) => setAddressForm({ ...addressForm, complement: e.target.value })} />
+            <input className={styles.editInput} placeholder="Complemento (opcional)" value={addressForm.complement} onChange={(e) => setAddressForm({ ...addressForm, complement: e.target.value })} />
             <input className={styles.editInput} placeholder="Bairro" value={addressForm.neighborhood} onChange={(e) => setAddressForm({ ...addressForm, neighborhood: e.target.value })} />
             <input className={styles.editInput} placeholder="Cidade" value={addressForm.city} onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })} />
-            <input className={styles.editInput} placeholder="Estado" value={addressForm.state} onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })} />
+            <input className={styles.editInput} placeholder="Estado (ex: SP)" value={addressForm.state} onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })} />
             <input className={styles.editInput} placeholder="País" value={addressForm.country} onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })} />
-            <input className={styles.editInput} placeholder="CEP" value={addressForm.zipCode} onChange={(e) => setAddressForm({ ...addressForm, zipCode: e.target.value })} />
-            <input className={styles.editInput} placeholder="Observações" value={addressForm.notes} onChange={(e) => setAddressForm({ ...addressForm, notes: e.target.value })} />
+            <IMaskInput
+              mask="00000-000"
+              className={styles.editInput}
+              placeholder="CEP"
+              value={addressForm.zipCode}
+              onAccept={(value: string) => setAddressForm({ ...addressForm, zipCode: value })}
+            />
+            <input className={styles.editInput} placeholder="Observações (opcional)" value={addressForm.notes} onChange={(e) => setAddressForm({ ...addressForm, notes: e.target.value })} />
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleSaveAddress}>Salvar</button>
               <button className={styles.cancelButton} onClick={() => setShowAddressModal(false)}>Cancelar</button>
@@ -426,15 +507,21 @@ function Account() {
 
       {/* CARTÕES */}
       <h4 className={styles.sectionTitle}>Cartões</h4>
-      {creditCards.length === 0 && (
-        <p className={styles.noData}>Nenhum cartão cadastrado.</p>
-      )}
-      {creditCards.map(card => (
+      {creditCards.length === 0 && <p className={styles.noData}>Nenhum cartão cadastrado.</p>}
+      {[...creditCards].sort((a, b) => Number(b.isPreferred) - Number(a.isPreferred)).map((card: any) => (
         <div key={card.id} className={styles.cardItem}>
-          <p className={styles.cardInfo}>
-            {card.brand} **** {card.lastFourDigits} - {card.holderName}
-          </p>
-          {card.isPreferred && <span className={styles.preferred}>Preferencial</span>}
+          <div className={styles.cardItemTop}>
+            <p className={styles.cardInfo}>{card.brand} **** {card.lastFourDigits} - {card.holderName}</p>
+            {card.isPreferred && <span className={styles.preferred}>Preferencial</span>}
+          </div>
+          <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
+            {!card.isPreferred && (
+              <button className={styles.preferredButton} onClick={() => handleSetPreferredCard(card.id)}>
+                Definir como preferencial
+              </button>
+            )}
+            <button className={styles.cancelButton} onClick={() => handleDeleteCard(card.id)}>Excluir</button>
+          </div>
         </div>
       ))}
       <button className={styles.actionButton} onClick={() => setShowCardModal(true)}>Novo cartão</button>
@@ -443,7 +530,13 @@ function Account() {
         <div className={styles.modalOverlay}>
           <div className={styles.modal}>
             <h3>Novo cartão</h3>
-            <input className={styles.editInput} placeholder="Número do cartão" value={cardForm.cardNumber} onChange={(e) => setCardForm({ ...cardForm, cardNumber: e.target.value })} />
+            <IMaskInput
+              mask="0000 0000 0000 0000"
+              className={styles.editInput}
+              placeholder="Número do cartão"
+              value={cardForm.cardNumber}
+              onAccept={(value: string) => setCardForm({ ...cardForm, cardNumber: value.replace(/\s/g, '') })}
+            />
             <input className={styles.editInput} placeholder="Nome impresso" value={cardForm.holderName} onChange={(e) => setCardForm({ ...cardForm, holderName: e.target.value })} />
             <select className={styles.editInput} value={cardForm.brand} onChange={(e) => setCardForm({ ...cardForm, brand: e.target.value })}>
               <option value="">Selecione a bandeira</option>
@@ -452,12 +545,21 @@ function Account() {
               <option value="Elo">Elo</option>
               <option value="American Express">American Express</option>
             </select>
-            <input className={styles.editInput} placeholder="Mês (ex: 12)" value={cardForm.expirationMonth} onChange={(e) => setCardForm({ ...cardForm, expirationMonth: e.target.value })} />
-            <input className={styles.editInput} placeholder="Ano (ex: 2027)" value={cardForm.expirationYear} onChange={(e) => setCardForm({ ...cardForm, expirationYear: e.target.value })} />
-            <input className={styles.editInput} type="password" placeholder="Código de segurança (CVV)" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} />
-            
-            
-
+            <IMaskInput
+              mask="00"
+              className={styles.editInput}
+              placeholder="Mês (ex: 12)"
+              value={cardForm.expirationMonth}
+              onAccept={(value: string) => setCardForm({ ...cardForm, expirationMonth: value })}
+            />
+            <IMaskInput
+              mask="0000"
+              className={styles.editInput}
+              placeholder="Ano (ex: 2027)"
+              value={cardForm.expirationYear}
+              onAccept={(value: string) => setCardForm({ ...cardForm, expirationYear: value })}
+            />
+            <input className={styles.editInput} type="password" placeholder="CVV" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} />
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleSaveCard}>Salvar</button>
               <button className={styles.cancelButton} onClick={() => setShowCardModal(false)}>Cancelar</button>
@@ -465,39 +567,6 @@ function Account() {
           </div>
         </div>
       )}
-
-      {/* CUPONS */}
-      <h4 className={styles.sectionTitle}>Meus Cupons</h4>
-      {customerCoupons.length === 0 && (
-        <p className={styles.noData}>Nenhum cupom disponível.</p>
-      )}
-      {customerCoupons.map(coupon => (
-        <div key={coupon.id} className={styles.cardItem}>
-          <div>
-            <p>
-              <span className={styles.infoLabel}>Código: </span>
-              <span className={styles.infoValue}>{coupon.couponCode}</span>
-            </p>
-            <p>
-              <span className={styles.infoLabel}>Tipo: </span>
-              <span className={styles.infoValue}>
-                {coupon.type === "PROMOTIONAL" ? "Promocional" : "Troca"}
-              </span>
-            </p>
-            <p>
-              <span className={styles.infoLabel}>Valor: </span>
-              <span className={styles.infoValue}>R${coupon.couponValue.toFixed(2)}</span>
-            </p>
-            <p>
-              <span className={styles.infoLabel}>Validade: </span>
-              <span className={styles.infoValue}>{coupon.expirationDate}</span>
-            </p>
-          </div>
-          <span className={coupon.isUsed ? styles.usedBadge : styles.availableBadge}>
-            {coupon.isUsed ? "Usado" : "Disponível"}
-          </span>
-        </div>
-      ))}
 
       {/* GERENCIAR CONTA */}
       <h4 className={styles.sectionTitle}>Gerenciar Conta</h4>
@@ -521,11 +590,10 @@ function Account() {
         <div className={styles.modalOverlay}>
           <div className={styles.modal}>
             <h3>Alterar senha</h3>
-            <input className={styles.editInput} type="password" placeholder="Senha atual" value={passwordForm.currentPassword} onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })} />
             <input className={styles.editInput} type="password" placeholder="Nova senha" value={passwordForm.newPassword} onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })} />
-            <p style={{ fontSize: "12px", color: "#5A4436", marginTop: "0" }}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
+            <p className={styles.passwordHint}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
             <input className={styles.editInput} type="password" placeholder="Confirmar nova senha" value={passwordForm.confirmPassword} onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })} />
-            {passwordError && <p style={{ color: "#c0240f", fontSize: "13px" }}>{passwordError}</p>}
+            {passwordError && <p className={styles.passwordError}>{passwordError}</p>}
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleChangePassword}>Salvar</button>
               <button className={styles.cancelButton} onClick={() => { setShowPasswordModal(false); setPasswordError(null); }}>Cancelar</button>

@@ -1,112 +1,171 @@
 .loginPage {
+  --color-primary: #1b4965;
+  --color-primary-dark: #10303f;
+  --color-primary-soft: rgba(27, 73, 101, 0.1);
+  --color-text: #3e2a20;
+  --color-text-muted: #5a4436;
+  --color-cream: #f5efe0;
+  --color-border: #e6decb;
+  --color-input-border: rgba(27, 73, 101, 0.4);
+  --color-danger: #c0240f;
+  --color-danger-soft: rgba(192, 36, 15, 0.08);
+  --radius-sm: 8px;
+  --radius-lg: 18px;
+  --shadow-md: 0 6px 24px rgba(62, 42, 32, 0.12);
+
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 80vh;
+  padding: 24px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 .loginCard {
-  background-color: white;
-  border: 1px solid #1B4965;
-  border-radius: 8px;
+  background-color: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 40px;
   width: 100%;
   max-width: 400px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  gap: 14px;
+  box-shadow: var(--shadow-md);
 }
 
 .loginTitle {
-  font-size: 28px;
-  font-weight: bold;
-  color: #3E2A20;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--color-text);
   text-align: center;
-  margin: 0 0 8px;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.loginSubtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+  margin: -6px 0 6px;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 4px 0 -6px;
 }
 
 .loginInput {
+  width: 100%;
   padding: 10px 14px;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
-  font-size: 14px  ;
-  background-color: #F5EFE0;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background-color: var(--color-cream);
   outline: none;
-  color: #3E2A20;
-  font-weight: 550;
-
+  color: var(--color-text);
+  font-weight: 500;
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
+.loginInput:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
 
-.loginOption {
-  font-weight: 530;
-  color: #3E2A20;
-  font-size: 16px;
+.passwordFieldWrapper {
+  position: relative;
+}
+
+.passwordToggleButton {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
+}
+
+.passwordToggleButton:hover {
+  opacity: 1;
 }
 
 .loginButton {
   padding: 12px;
-  background-color: #1B4965;
-  color: #F5EFE0;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
   border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.loginButton:hover {
-  background-color: #10303F;
+.loginButton:hover:not(:disabled) {
+  background-color: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(27, 73, 101, 0.25);
 }
 
-.modalOverlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-
-    background-color: rgba(0, 0, 0, 0.6);
-
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    z-index: 9999;
+.loginButton:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
-.modal {
-    background-color: white;
-    padding: 30px;
-    border-radius: 10px;
-    border: 3px solid #1B4965;
-    width: 350px;
-    text-align: center;
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+.loginButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.modal h3 {
-    margin-top: 0;
-    color: #c0240f;
+.registerLink {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.15s ease;
 }
 
-.modal p {
-    margin-bottom: 20px;
-    color: #3E2A20;
+.registerLink:hover {
+  color: var(--color-primary-dark);
 }
 
-.modalButton {
-    padding: 10px 30px;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    background-color: #1B4965;
-    color: #F5EFE0;
-    border: none;
-    border-radius: 6px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
+.errorMessage {
+  color: var(--color-danger);
+  background-color: var(--color-danger-soft);
+  border-left: 3px solid var(--color-danger);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin: 0;
+}
 
+@media (max-width: 460px) {
+  .loginCard {
+    padding: 28px 24px;
+  }
 }

@@ -1,60 +1,119 @@
 .registerPage {
-  max-width: 700px;
+  --color-primary: #1b4965;
+  --color-primary-dark: #10303f;
+  --color-primary-soft: rgba(27, 73, 101, 0.1);
+  --color-text: #3e2a20;
+  --color-text-muted: #5a4436;
+  --color-cream: #f5efe0;
+  --color-border: #e6decb;
+  --color-danger: #c0240f;
+  --color-danger-dark: #9e1e0c;
+  --color-danger-soft: rgba(192, 36, 15, 0.08);
+  --color-input-border: rgba(27, 73, 101, 0.4);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 3px rgba(62, 42, 32, 0.08);
+  --shadow-md: 0 6px 20px rgba(62, 42, 32, 0.1);
+
+  max-width: 760px;
   margin: 0 auto;
-  padding: 24px;
-  font-family: Arial, sans-serif;
+  padding: 40px 24px 72px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--color-text);
 }
 
 .registerTitle {
-  font-size: 40px;
-  font-weight: bold;
-  color: #3E2A20;
-  margin: 20px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.registerSubtitle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin: 0 0 32px;
 }
 
 .sectionTitle {
-  font-size: 20px;
-  font-weight: bold;
-  color: #1B4965;
-  margin: 24px 0 12px;
-  border-bottom: 2px solid #1B4965;
-  padding-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 40px 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+  letter-spacing: 0.01em;
+}
+
+.sectionTitle::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  background-color: var(--color-primary);
+  border-radius: 999px;
 }
 
 .formGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 16px;
 }
 
 .formGridFull {
   grid-column: 1 / -1;
 }
 
-.formInput {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
-  font-size: 14px;
-  background-color: #F5EFE0;
-  color: #3E2A20;
-  font-weight: 500;
-  box-sizing: border-box;
-  outline: none;
-}
-
+.formInput,
 .formSelect {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
   font-size: 14px;
-  background-color: #F5EFE0;
-  color: #3E2A20;
+  background-color: var(--color-cream);
+  color: var(--color-text);
   font-weight: 500;
   box-sizing: border-box;
   outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.formInput:focus,
+.formSelect:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.passwordFieldWrapper {
+  position: relative;
+}
+
+.passwordToggleButton {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
+}
+
+.passwordToggleButton:hover {
+  opacity: 1;
 }
 
 .checkboxLabel {
@@ -63,146 +122,188 @@
   gap: 8px;
   margin: 12px 0;
   font-size: 14px;
-  color: #3E2A20;
-  accent-color: #3E2A20;
+  color: var(--color-text);
+  accent-color: var(--color-primary);
+  cursor: pointer;
 }
-
 
 .registerButton {
   display: block;
   width: 100%;
   padding: 14px;
-  background-color: #1B4965;
-  color: #F5EFE0;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
   border: none;
-  border-radius: 6px;
-  font-size: 18px;
-  font-weight: bold;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
-  margin-top: 24px;
+  margin-top: 28px;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .registerButton:hover {
-  background-color: #10303F;
+  background-color: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(27, 73, 101, 0.25);
+}
+
+.registerButton:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.registerButton:focus-visible {
+  outline: 3px solid var(--color-primary-soft);
+  outline-offset: 2px;
 }
 
 .errorMessage {
-  color: #c0240f;
-  font-size: 13px;
-  margin-top: 6px;
-}
-
-.successMessage {
-  color: #1B4965;
-  font-size: 14px;
-  font-weight: bold;
-  margin-top: 12px;
-}
-
-.clientCode {
-  background-color: #1B4965;
-  color: #F5EFE0;
+  color: var(--color-danger);
+  background-color: var(--color-danger-soft);
+  border-left: 3px solid var(--color-danger);
   padding: 10px 14px;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
-  text-align: center;
-  margin-top: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin-top: 16px;
 }
 
 .passwordHint {
   font-size: 12px;
-  color: #5A4436;
-  margin-top: 4px;
+  color: var(--color-text-muted);
+  margin: -6px 0 12px;
 }
 
 .backLink {
   display: inline-block;
-  margin-top: 16px;
-  color: #1B4965;
-  font-size: 18px;
-  font-weight: 550;
+  margin-top: 20px;
+  color: var(--color-primary);
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.backLink:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
 }
 
 /* ── Modal de confirmação ── */
 .modalOverlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.55);
+  inset: 0;
+  background-color: rgba(62, 42, 32, 0.45);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  animation: fadeIn 0.15s ease;
 }
 
 .modalBox {
-  background-color: #ffffff;
-  border-radius: 12px;
+  background-color: #fff;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   padding: 40px 36px;
   text-align: center;
   max-width: 420px;
   width: 90%;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-  animation: fadeIn 0.2s ease;
+  box-shadow: 0 12px 40px rgba(62, 42, 32, 0.25);
+  animation: scaleIn 0.18s ease;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to   { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .modalIcon {
-  font-size: 48px;
-  margin-bottom: 12px;
+  font-size: 44px;
+  margin-bottom: 8px;
 }
 
 .modalTitle {
   font-size: 20px;
-  font-weight: bold;
-  color: #1B4965;
+  font-weight: 700;
+  color: var(--color-primary);
   margin-bottom: 8px;
 }
 
 .modalSubtitle {
   font-size: 13px;
-  color: #666;
+  color: var(--color-text-muted);
   margin-bottom: 16px;
 }
 
 .modalCode {
-  background-color: #eef4ff;
-  border: 2px solid #1B4965;
-  border-radius: 8px;
+  background-color: var(--color-primary-soft);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-sm);
   padding: 16px;
   font-size: 26px;
-  font-weight: bold;
-  color: #1B4965;
+  font-weight: 700;
+  color: var(--color-primary);
   letter-spacing: 3px;
   margin-bottom: 12px;
 }
 
 .modalHint {
   font-size: 12px;
-  color: #999;
+  color: var(--color-text-muted);
   margin-bottom: 28px;
 }
 
 .modalButton {
-  background-color: #1B4965;
-  color: #F5EFE0;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 12px 48px;
-  font-size: 16px;
-  font-weight: bold;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .modalButton:hover {
-  background-color: #10303F;
+  background-color: var(--color-primary-dark);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+  .registerPage {
+    padding: 28px 16px 56px;
+  }
+
+  .registerTitle {
+    font-size: 28px;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
 }
