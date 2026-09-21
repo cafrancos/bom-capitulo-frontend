@@ -37,7 +37,7 @@ function Login() {
     // Extrai o número do código CLI-X
     const cleanCode = clientCode.replace(/\D/g, '');
     if (!cleanCode) {
-      setError("Código de cliente inválido. Ex: CLI-41");
+      setError("Código de cliente inválido. Ex: 41");
       return;
     }
 
@@ -95,7 +95,7 @@ function Login() {
           <input
             className={loginStyles.loginInput}
             type="text"
-            placeholder="Código de cliente (ex: CLI-41)"
+            placeholder="Código de cliente (ex:41)"
             value={clientCode}
             onChange={(e) => setClientCode(e.target.value)}
           />

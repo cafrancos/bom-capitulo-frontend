@@ -38,9 +38,9 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // endereço residencial
-  const [residentialAddress, setResidentialAddress] = useState({
-    identifierName: "Residencial",
+  // endereço de cobrança (RN0021)
+  const [billingAddress, setBillingAddress] = useState({
+    identifierName: "Cobrança",
     residenceType: "",
     streetType: "",
     street: "",
@@ -54,8 +54,8 @@ function Register() {
     notes: "",
   });
 
-  // endereço de entrega
-  const [sameAsResidential, setSameAsResidential] = useState(false);
+  // endereço de entrega (RN0022)
+  const [sameAsBilling, setSameAsBilling] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState({
     identifierName: "Entrega",
     residenceType: "",
@@ -76,10 +76,10 @@ function Register() {
   const navigate = useNavigate();
 
   function handleSameAddress(checked: boolean) {
-    setSameAsResidential(checked);
+    setSameAsBilling(checked);
     if (checked) {
       setDeliveryAddress({
-        ...residentialAddress,
+        ...billingAddress,
         identifierName: "Entrega",
       });
     }
@@ -106,7 +106,7 @@ function Register() {
     const [day, month, year] = personal.birthDate.split('/');
     const birthDateFormatted = `${year}-${month}-${day}`;
 
-    // Validação de idade mínima (18 anos)
+    // Regra interna do sistema (não prevista no DRS) - idade mínima de 18 anos
     const birthDate = new Date(birthDateFormatted);
     const today = new Date();
     const age = today.getFullYear() - birthDate.getFullYear();
@@ -157,29 +157,29 @@ function Register() {
       return;
     }
 
-    // RN0021/RN0023 - endereço residencial obrigatório
-    if (!residentialAddress.residenceType || !residentialAddress.streetType || !residentialAddress.street ||
-        !residentialAddress.number || !residentialAddress.neighborhood || !residentialAddress.zipCode ||
-        !residentialAddress.city || !residentialAddress.state || !residentialAddress.country) {
-      setError("Preencha todos os campos obrigatórios do endereço residencial.");
+    // RN0021/RN0023 - endereço de cobrança obrigatório
+    if (!billingAddress.residenceType || !billingAddress.streetType || !billingAddress.street ||
+        !billingAddress.number || !billingAddress.neighborhood || !billingAddress.zipCode ||
+        !billingAddress.city || !billingAddress.state || !billingAddress.country) {
+      setError("Preencha todos os campos obrigatórios do endereço de cobrança.");
       return;
     }
 
-    // Valida estado residencial (2 caracteres)
-    if (residentialAddress.state.trim().length !== 2) {
-      setError("Estado do endereço residencial deve ter 2 caracteres. Ex: SP, RJ, MG");
+    // Valida estado do endereço de cobrança (2 caracteres)
+    if (billingAddress.state.trim().length !== 2) {
+      setError("Estado do endereço de cobrança deve ter 2 caracteres. Ex: SP, RJ, MG");
       return;
     }
 
-    // Valida CEP residencial
-    const cleanZipRes = residentialAddress.zipCode.replace(/\D/g, '');
-    if (cleanZipRes.length < 8) {
-      setError("CEP do endereço residencial inválido.");
+    // Valida CEP do endereço de cobrança
+    const cleanZipBilling = billingAddress.zipCode.replace(/\D/g, '');
+    if (cleanZipBilling.length < 8) {
+      setError("CEP do endereço de cobrança inválido.");
       return;
     }
 
     // RN0022 - endereço de entrega obrigatório
-    if (!sameAsResidential) {
+    if (!sameAsBilling) {
       if (!deliveryAddress.residenceType || !deliveryAddress.streetType || !deliveryAddress.street ||
           !deliveryAddress.number || !deliveryAddress.neighborhood || !deliveryAddress.zipCode ||
           !deliveryAddress.city || !deliveryAddress.state || !deliveryAddress.country) {
@@ -222,23 +222,23 @@ function Register() {
         number: cleanPhone,
       });
 
-      // 3 — Cadastra o endereço residencial (RN0021)
+      // 3 — Cadastra o endereço de cobrança (RN0021)
       await createAddress(customer.id, {
-        ...residentialAddress,
-        zipCode: residentialAddress.zipCode.replace(/\D/g, ''),
+        ...billingAddress,
+        zipCode: billingAddress.zipCode.replace(/\D/g, ''),
       });
 
       // 4 — Cadastra o endereço de entrega (RN0022)
-      if (!sameAsResidential) {
+      if (!sameAsBilling) {
         await createAddress(customer.id, {
           ...deliveryAddress,
           zipCode: deliveryAddress.zipCode.replace(/\D/g, ''),
         });
       } else {
         await createAddress(customer.id, {
-          ...residentialAddress,
+          ...billingAddress,
           identifierName: 'Entrega',
-          zipCode: residentialAddress.zipCode.replace(/\D/g, ''),
+          zipCode: billingAddress.zipCode.replace(/\D/g, ''),
         });
       }
 
@@ -381,10 +381,10 @@ function Register() {
         </div>
       </div>
 
-      {/* ENDEREÇO RESIDENCIAL */}
-      <h4 className={styles.sectionTitle}>Endereço Residencial</h4>
+      {/* ENDEREÇO DE COBRANÇA (RN0021) */}
+      <h4 className={styles.sectionTitle}>Endereço de Cobrança</h4>
       <div className={styles.formGrid}>
-        <select className={styles.formSelect} value={residentialAddress.residenceType} onChange={(e) => setResidentialAddress({ ...residentialAddress, residenceType: e.target.value })}>
+        <select className={styles.formSelect} value={billingAddress.residenceType} onChange={(e) => setBillingAddress({ ...billingAddress, residenceType: e.target.value })}>
           <option value="">Tipo de residência</option>
           <option value="Casa">Casa</option>
           <option value="Apartamento">Apartamento</option>
@@ -392,7 +392,7 @@ function Register() {
           <option value="Outro">Outro</option>
         </select>
 
-        <select className={styles.formSelect} value={residentialAddress.streetType} onChange={(e) => setResidentialAddress({ ...residentialAddress, streetType: e.target.value })}>
+        <select className={styles.formSelect} value={billingAddress.streetType} onChange={(e) => setBillingAddress({ ...billingAddress, streetType: e.target.value })}>
           <option value="">Tipo logradouro</option>
           <option value="Rua">Rua</option>
           <option value="Avenida">Avenida</option>
@@ -400,33 +400,33 @@ function Register() {
           <option value="Alameda">Alameda</option>
         </select>
 
-        <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Logradouro" value={residentialAddress.street} onChange={(e) => setResidentialAddress({ ...residentialAddress, street: e.target.value })} />
-        <input className={styles.formInput} placeholder="Número" value={residentialAddress.number} onChange={(e) => setResidentialAddress({ ...residentialAddress, number: e.target.value })} />
-        <input className={styles.formInput} placeholder="Complemento (opcional)" value={residentialAddress.complement} onChange={(e) => setResidentialAddress({ ...residentialAddress, complement: e.target.value })} />
-        <input className={styles.formInput} placeholder="Bairro" value={residentialAddress.neighborhood} onChange={(e) => setResidentialAddress({ ...residentialAddress, neighborhood: e.target.value })} />
+        <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Logradouro" value={billingAddress.street} onChange={(e) => setBillingAddress({ ...billingAddress, street: e.target.value })} />
+        <input className={styles.formInput} placeholder="Número" value={billingAddress.number} onChange={(e) => setBillingAddress({ ...billingAddress, number: e.target.value })} />
+        <input className={styles.formInput} placeholder="Complemento (opcional)" value={billingAddress.complement} onChange={(e) => setBillingAddress({ ...billingAddress, complement: e.target.value })} />
+        <input className={styles.formInput} placeholder="Bairro" value={billingAddress.neighborhood} onChange={(e) => setBillingAddress({ ...billingAddress, neighborhood: e.target.value })} />
 
         <IMaskInput
           mask="00000-000"
           className={styles.formInput}
           placeholder="CEP"
-          value={residentialAddress.zipCode}
-          onAccept={(value: string) => setResidentialAddress({ ...residentialAddress, zipCode: value })}
+          value={billingAddress.zipCode}
+          onAccept={(value: string) => setBillingAddress({ ...billingAddress, zipCode: value })}
         />
 
-        <input className={styles.formInput} placeholder="Cidade" value={residentialAddress.city} onChange={(e) => setResidentialAddress({ ...residentialAddress, city: e.target.value })} />
-        <input className={styles.formInput} placeholder="Estado" value={residentialAddress.state} onChange={(e) => setResidentialAddress({ ...residentialAddress, state: e.target.value })} />
-        <input className={styles.formInput} placeholder="País" value={residentialAddress.country} onChange={(e) => setResidentialAddress({ ...residentialAddress, country: e.target.value })} />
-        <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Observações (opcional)" value={residentialAddress.notes} onChange={(e) => setResidentialAddress({ ...residentialAddress, notes: e.target.value })} />
+        <input className={styles.formInput} placeholder="Cidade" value={billingAddress.city} onChange={(e) => setBillingAddress({ ...billingAddress, city: e.target.value })} />
+        <input className={styles.formInput} placeholder="Estado" value={billingAddress.state} onChange={(e) => setBillingAddress({ ...billingAddress, state: e.target.value })} />
+        <input className={styles.formInput} placeholder="País" value={billingAddress.country} onChange={(e) => setBillingAddress({ ...billingAddress, country: e.target.value })} />
+        <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Observações (opcional)" value={billingAddress.notes} onChange={(e) => setBillingAddress({ ...billingAddress, notes: e.target.value })} />
       </div>
 
-      {/* ENDEREÇO DE ENTREGA */}
+      {/* ENDEREÇO DE ENTREGA (RN0022) */}
       <h4 className={styles.sectionTitle}>Endereço de Entrega</h4>
       <label className={styles.checkboxLabel}>
-        <input type="checkbox" checked={sameAsResidential} onChange={(e) => handleSameAddress(e.target.checked)} />
-        Usar o mesmo endereço residencial para entrega
+        <input type="checkbox" checked={sameAsBilling} onChange={(e) => handleSameAddress(e.target.checked)} />
+        Usar o mesmo endereço de cobrança para entrega
       </label>
 
-      {!sameAsResidential && (
+      {!sameAsBilling && (
         <div className={styles.formGrid}>
           <select className={styles.formSelect} value={deliveryAddress.residenceType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, residenceType: e.target.value })}>
             <option value="">Tipo de residência</option>
