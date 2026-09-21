@@ -1,4 +1,5 @@
 /// <reference types="cypress" />
+
 describe('RF0022 - Alterar Cliente', () => {
 
   const baseUrl = 'http://localhost:3000';

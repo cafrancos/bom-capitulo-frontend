@@ -1,4 +1,4 @@
-
+/// <reference types="cypress" />
 
 describe('RF0021 - Cadastrar Cliente', () => {
 

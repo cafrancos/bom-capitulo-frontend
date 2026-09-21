@@ -1,0 +1,51 @@
+import api from './api';
+
+// Tipos
+export interface CreateCustomerData {
+  name: string;
+  email: string;
+  cpf: string;
+  gender: string;
+  birthDate: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface UpdateCustomerData {
+  name?: string;
+  email?: string;
+  gender?: string;
+  birthDate?: string;
+  password?: string;
+  confirmPassword?: string;
+}
+
+//Cadastrar cliente
+export const createCustomer = async (data: CreateCustomerData) => {
+  const response = await api.post('/customers', data);
+  return response.data;
+};
+
+//Listar clientes
+export const getCustomers = async () => {
+  const response = await api.get('/customers');
+  return response.data;
+};
+
+//Buscar cliente por id
+export const getCustomerById = async (id: number) => {
+  const response = await api.get(`/customers/${id}`);
+  return response.data;
+};
+
+//Alterar cliente
+export const updateCustomer = async (id: number, data: UpdateCustomerData) => {
+  const response = await api.patch(`/customers/${id}`, data);
+  return response.data;
+};
+
+//Inativar cliente
+export const deactivateCustomer = async (id: number) => {
+  const response = await api.patch(`/customers/${id}/deactivate`);
+  return response.data;
+};
