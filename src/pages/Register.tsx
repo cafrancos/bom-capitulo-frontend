@@ -106,8 +106,10 @@ function Register() {
     const [day, month, year] = personal.birthDate.split('/');
     const birthDateFormatted = `${year}-${month}-${day}`;
 
-    // Regra interna do sistema (não prevista no DRS) - idade mínima de 18 anos
-    const birthDate = new Date(birthDateFormatted);
+    // Regra interna do sistema (não prevista no DRS) - idade mínima de 18 anos.
+    // Usa os componentes numéricos (não a string) para criar a data em horário local,
+    // evitando que new Date("AAAA-MM-DD") seja interpretado como UTC e "recue" um dia.
+    const birthDate = new Date(Number(year), Number(month) - 1, Number(day));
     const today = new Date();
     const age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
@@ -247,7 +249,7 @@ function Register() {
         await createCreditCard(customer.id, creditCard);
       }
 
-      setClientCode(`CLI-${customer.id}`);
+      setClientCode(`${customer.id}`);
 
     } catch (err: any) {
       const message = err.response?.data?.message;
@@ -274,12 +276,6 @@ function Register() {
           <option value="">Selecione o gênero</option>
           <option value="Feminino">Feminino</option>
           <option value="Masculino">Masculino</option>
-          <option value="NaoBinario">Não-binário</option>
-          <option value="Agenero">Agênero</option>
-          <option value="Bigenero">Bigênero</option>
-          <option value="GeneroFluido">Gênero fluido</option>
-          <option value="Transgenero">Transgênero</option>
-          <option value="Outro">Outro</option>
           <option value="PrefiroNaoInformar">Prefiro não informar</option>
         </select>
 
@@ -384,13 +380,7 @@ function Register() {
       {/* ENDEREÇO DE COBRANÇA (RN0021) */}
       <h4 className={styles.sectionTitle}>Endereço de Cobrança</h4>
       <div className={styles.formGrid}>
-        <select className={styles.formSelect} value={billingAddress.residenceType} onChange={(e) => setBillingAddress({ ...billingAddress, residenceType: e.target.value })}>
-          <option value="">Tipo de residência</option>
-          <option value="Casa">Casa</option>
-          <option value="Apartamento">Apartamento</option>
-          <option value="Condomínio">Condomínio</option>
-          <option value="Outro">Outro</option>
-        </select>
+        <input className={styles.formInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={billingAddress.residenceType} onChange={(e) => setBillingAddress({ ...billingAddress, residenceType: e.target.value })} />
 
         <select className={styles.formSelect} value={billingAddress.streetType} onChange={(e) => setBillingAddress({ ...billingAddress, streetType: e.target.value })}>
           <option value="">Tipo logradouro</option>
@@ -428,13 +418,7 @@ function Register() {
 
       {!sameAsBilling && (
         <div className={styles.formGrid}>
-          <select className={styles.formSelect} value={deliveryAddress.residenceType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, residenceType: e.target.value })}>
-            <option value="">Tipo de residência</option>
-            <option value="Casa">Casa</option>
-            <option value="Apartamento">Apartamento</option>
-            <option value="Condomínio">Condomínio</option>
-            <option value="Outro">Outro</option>
-          </select>
+          <input className={styles.formInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={deliveryAddress.residenceType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, residenceType: e.target.value })} />
 
           <select className={styles.formSelect} value={deliveryAddress.streetType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, streetType: e.target.value })}>
             <option value="">Tipo logradouro</option>

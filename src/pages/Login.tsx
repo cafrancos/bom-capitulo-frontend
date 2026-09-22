@@ -34,7 +34,7 @@ function Login() {
       return;
     }
 
-    // Extrai o número do código CLI-X
+    // Remove eventuais caracteres não numéricos digitados
     const cleanCode = clientCode.replace(/\D/g, '');
     if (!cleanCode) {
       setError("Código de cliente inválido. Ex: 41");

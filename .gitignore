@@ -26,3 +26,8 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# Cypress run artifacts
+cypress/screenshots
+cypress/videos
+cypress/downloads

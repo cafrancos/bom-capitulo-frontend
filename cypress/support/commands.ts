@@ -42,6 +42,7 @@ declare global {
       submitRegisterForm(): Chainable<void>;
       loginAsCustomer(clientCode: string, password: string): Chainable<void>;
       seedCustomer(overrides?: Partial<Record<string, unknown>>): Chainable<SeededCustomer>;
+      readingPause(): Chainable<void>;
     }
   }
 }
@@ -81,8 +82,8 @@ Cypress.Commands.add("fillBillingAddressSection", (data: RegisterFormData) => {
   cy.contains("h4", "Endereço de Cobrança")
     .next()
     .within(() => {
-      cy.get("select").eq(0).select(data.residenceType);
-      cy.get("select").eq(1).select(data.streetType);
+      cy.get('input[placeholder="Tipo de residência (ex: Casa, Apartamento)"]').type(data.residenceType);
+      cy.get("select").select(data.streetType);
       cy.get('input[placeholder="Logradouro"]').type(data.street);
       cy.get('input[placeholder="Número"]').type(data.number);
       cy.get('input[placeholder="Bairro"]').type(data.neighborhood);
@@ -108,6 +109,12 @@ Cypress.Commands.add("fillRegisterForm", (data: RegisterFormData) => {
 
 Cypress.Commands.add("submitRegisterForm", () => {
   cy.contains("button", "Cadastrar").click();
+});
+
+// Pausa só para acompanhar a suíte rodando ao vivo (apresentação). Duração
+// controlada por um único valor em cypress.config.ts (expose.readingPauseMs).
+Cypress.Commands.add("readingPause", () => {
+  cy.wait(Number(Cypress.expose("readingPauseMs")) || 0);
 });
 
 // RF0025 - login do cliente pela tela

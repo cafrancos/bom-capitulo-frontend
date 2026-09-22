@@ -106,6 +106,15 @@
   margin: 0 0 10px;
 }
 
+.addressGroupTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 20px 0 10px;
+}
+
 .cardItem {
   background-color: #fff;
   border: 1px solid var(--color-border);

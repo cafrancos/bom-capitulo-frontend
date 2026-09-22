@@ -9,6 +9,32 @@ import { getPhones, updatePhone } from "../services/phoneService";
 import { getCreditCards, createCreditCard, updateCreditCard, deleteCreditCard } from "../services/creditCardService";
 import { IMaskInput } from 'react-imask';
 
+function formatCpf(cpf?: string): string {
+  if (!cpf) return "";
+  return cpf.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+
+function formatPhone(areaCode?: string, number?: string): string {
+  const cleanNumber = (number || "").replace(/\D/g, "");
+  const formattedNumber = cleanNumber.length === 9
+    ? cleanNumber.replace(/(\d{5})(\d{4})/, "$1-$2")
+    : cleanNumber.replace(/(\d{4})(\d{4})/, "$1-$2");
+  return `(${areaCode || ""}) ${formattedNumber}`;
+}
+
+function formatCep(zipCode?: string): string {
+  if (!zipCode) return "";
+  return zipCode.replace(/\D/g, "").replace(/(\d{5})(\d{3})/, "$1-$2");
+}
+
+// Extrai ano/mês/dia diretamente da string ISO, sem passar por new Date(),
+// que interpreta datas sem horário como UTC e "recua" um dia em fusos negativos (ex: Brasil).
+function formatBirthDate(isoDate?: string): string {
+  if (!isoDate) return "-";
+  const [year, month, day] = isoDate.split("T")[0].split("-");
+  return `${day}/${month}/${year}`;
+}
+
 function Account() {
   const navigate = useNavigate();
 
@@ -188,7 +214,11 @@ function Account() {
     }
     try {
       if (editingPhoneId) {
-        await updatePhone(customer.id, editingPhoneId, phoneForm);
+        await updatePhone(customer.id, editingPhoneId, {
+          type: phoneForm.type,
+          areaCode: phoneForm.areaCode.replace(/\D/g, ''),
+          number: phoneForm.number.replace(/\D/g, ''),
+        });
       }
       const updated = await getPhones(customer.id);
       setPhones(updated);
@@ -227,7 +257,7 @@ function Account() {
   }
 
   async function handleSaveAddress() {
-    if (!addressForm.street || !addressForm.number || !addressForm.city || !addressForm.zipCode) {
+    if (!addressForm.identifierName || !addressForm.street || !addressForm.number || !addressForm.city || !addressForm.zipCode) {
       alert("Preencha os campos obrigatórios do endereço.");
       return;
     }
@@ -294,6 +324,21 @@ function Account() {
     }
   }
 
+  function renderAddressCard(address: any) {
+    return (
+      <div key={address.id} className={styles.addressCard}>
+        <p className={styles.addressName}>{address.identifierName}</p>
+        <p className={styles.infoValue}>{address.residenceType} — {address.streetType} {address.street}, {address.number}</p>
+        <p className={styles.infoValue}>{address.neighborhood} - {address.city}, {address.state}</p>
+        <p className={styles.infoValue}>CEP: {formatCep(address.zipCode)}</p>
+        <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
+          <button className={styles.actionButton} onClick={() => handleEditAddress(address)}>Editar</button>
+          <button className={styles.cancelButton} onClick={() => handleDeleteAddress(address.id)}>Excluir</button>
+        </div>
+      </div>
+    );
+  }
+
   // ── guards ─────────────────────────────────────────────────────────
   if (loading) {
     return <div className={`${styles.accountPage} ${styles.loadingState}`}>Carregando...</div>;
@@ -312,6 +357,11 @@ function Account() {
   }
 
   if (!customer) return null;
+
+  // RN0021/RN0022 - separa endereços por tipo (identificado pelo nome do endereço)
+  const billingAddresses = deliveryAddresses.filter((a: any) => a.identifierName === "Cobrança");
+  const deliveryOnlyAddresses = deliveryAddresses.filter((a: any) => a.identifierName === "Entrega");
+  const otherAddresses = deliveryAddresses.filter((a: any) => a.identifierName !== "Cobrança" && a.identifierName !== "Entrega");
 
   // ── render ─────────────────────────────────────────────────────────
   return (
@@ -336,15 +386,13 @@ function Account() {
             </div>
             <div>
               <p className={styles.infoLabel}>CPF</p>
-              <input className={styles.editInput} value={editData.cpf} disabled />
+              <input className={styles.editInput} value={formatCpf(editData.cpf)} disabled />
             </div>
             <div>
               <p className={styles.infoLabel}>Gênero</p>
               <select className={styles.editInput} value={editData.gender} onChange={(e) => setEditData({ ...editData, gender: e.target.value })}>
                 <option value="Masculino">Masculino</option>
                 <option value="Feminino">Feminino</option>
-                <option value="NaoBinario">Não-binário</option>
-                <option value="Outro">Outro</option>
                 <option value="PrefiroNaoInformar">Prefiro não informar</option>
               </select>
             </div>
@@ -365,7 +413,7 @@ function Account() {
             </div>
             <div>
               <p className={styles.infoLabel}>CPF</p>
-              <p className={styles.infoValue}>{customer.cpf}</p>
+              <p className={styles.infoValue}>{formatCpf(customer.cpf)}</p>
             </div>
             <div>
               <p className={styles.infoLabel}>Gênero</p>
@@ -374,7 +422,7 @@ function Account() {
             <div>
               <p className={styles.infoLabel}>Data de nascimento</p>
               <p className={styles.infoValue}>
-                {customer.birthDate ? new Date(customer.birthDate).toLocaleDateString('pt-BR') : '-'}
+                {formatBirthDate(customer.birthDate)}
               </p>
             </div>
           </div>
@@ -405,7 +453,7 @@ function Account() {
             </div>
             <div>
               <p className={styles.infoLabel}>Número</p>
-              <p className={styles.infoValue}>({phone.areaCode}) {phone.number}</p>
+              <p className={styles.infoValue}>{formatPhone(phone.areaCode, phone.number)}</p>
             </div>
           </div>
           <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
@@ -449,32 +497,40 @@ function Account() {
       {/* ENDEREÇOS */}
       <h4 className={styles.sectionTitle}>Endereços</h4>
       {deliveryAddresses.length === 0 && <p className={styles.noData}>Nenhum endereço cadastrado.</p>}
-      {deliveryAddresses.map((address: any) => (
-        <div key={address.id} className={styles.addressCard}>
-          <p className={styles.addressName}>{address.identifierName}</p>
-          <p className={styles.infoValue}>{address.residenceType} — {address.streetType} {address.street}, {address.number}</p>
-          <p className={styles.infoValue}>{address.neighborhood} - {address.city}, {address.state}</p>
-          <p className={styles.infoValue}>CEP: {address.zipCode}</p>
-          <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
-            <button className={styles.actionButton} onClick={() => handleEditAddress(address)}>Editar</button>
-            <button className={styles.cancelButton} onClick={() => handleDeleteAddress(address.id)}>Excluir</button>
-          </div>
-        </div>
-      ))}
+
+      {billingAddresses.length > 0 && (
+        <>
+          <p className={styles.addressGroupTitle}>Endereço de Cobrança</p>
+          {billingAddresses.map(renderAddressCard)}
+        </>
+      )}
+
+      {deliveryOnlyAddresses.length > 0 && (
+        <>
+          <p className={styles.addressGroupTitle}>Endereço de Entrega</p>
+          {deliveryOnlyAddresses.map(renderAddressCard)}
+        </>
+      )}
+
+      {otherAddresses.length > 0 && (
+        <>
+          <p className={styles.addressGroupTitle}>Outros Endereços</p>
+          {otherAddresses.map(renderAddressCard)}
+        </>
+      )}
+
       <button className={styles.actionButton} onClick={handleNewAddress}>Novo endereço</button>
 
       {showAddressModal && (
         <div className={styles.modalOverlay}>
           <div className={styles.modal}>
             <h3>{editingAddressId ? "Editar endereço" : "Novo endereço"}</h3>
-            <input className={styles.editInput} placeholder="Nome (ex: Casa, Trabalho)" value={addressForm.identifierName} onChange={(e) => setAddressForm({ ...addressForm, identifierName: e.target.value })} />
-            <select className={styles.editInput} value={addressForm.residenceType} onChange={(e) => setAddressForm({ ...addressForm, residenceType: e.target.value })}>
-              <option value="">Tipo de residência</option>
-              <option value="Casa">Casa</option>
-              <option value="Apartamento">Apartamento</option>
-              <option value="Condomínio">Condomínio</option>
-              <option value="Outro">Outro</option>
+            <select className={styles.editInput} value={addressForm.identifierName} onChange={(e) => setAddressForm({ ...addressForm, identifierName: e.target.value })}>
+              <option value="">Tipo de endereço</option>
+              <option value="Cobrança">Endereço de Cobrança</option>
+              <option value="Entrega">Endereço de Entrega</option>
             </select>
+            <input className={styles.editInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={addressForm.residenceType} onChange={(e) => setAddressForm({ ...addressForm, residenceType: e.target.value })} />
             <select className={styles.editInput} value={addressForm.streetType} onChange={(e) => setAddressForm({ ...addressForm, streetType: e.target.value })}>
               <option value="">Tipo logradouro</option>
               <option value="Rua">Rua</option>
