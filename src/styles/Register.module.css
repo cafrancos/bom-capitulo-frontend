@@ -192,6 +192,12 @@
   text-decoration: underline;
 }
 
+.fieldError {
+  color: var(--color-danger);
+  font-size: 12px;
+  margin: -12px 0 4px;
+}
+
 /* ── Modal de confirmação ── */
 .modalOverlay {
   position: fixed;

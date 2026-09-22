@@ -48,10 +48,15 @@ function Account() {
   // ── edição de dados pessoais ───────────────────────────────────────
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<any>({});
+  const [personalAttempted, setPersonalAttempted] = useState(false);
 
   // ── inativação ─────────────────────────────────────────────────────
   const [showInactivateModal, setShowInactivateModal] = useState(false);
   const [isInactivated, setIsInactivated] = useState(false);
+
+  // ── modais genéricos (substituem alert()/confirm() nativos) ─────────
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
 
   // ── alterar senha ──────────────────────────────────────────────────
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -60,6 +65,7 @@ function Account() {
     confirmPassword: "",
   });
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordAttempted, setPasswordAttempted] = useState(false);
 
   // ── endereços ──────────────────────────────────────────────────────
   const [showAddressModal, setShowAddressModal] = useState(false);
@@ -69,6 +75,7 @@ function Account() {
     number: "", complement: "", neighborhood: "", city: "",
     state: "", country: "Brasil", zipCode: "", notes: "",
   });
+  const [addressAttempted, setAddressAttempted] = useState(false);
 
   // ── cartões ────────────────────────────────────────────────────────
   const [showCardModal, setShowCardModal] = useState(false);
@@ -76,6 +83,7 @@ function Account() {
     cardNumber: "", holderName: "", brand: "",
     expirationMonth: "", expirationYear: "", cvv: "",
   });
+  const [cardAttempted, setCardAttempted] = useState(false);
 
   // ── telefone ───────────────────────────────────────────────────────
   const [showPhoneModal, setShowPhoneModal] = useState(false);
@@ -83,6 +91,7 @@ function Account() {
   const [phoneForm, setPhoneForm] = useState({
     type: "", areaCode: "", number: "",
   });
+  const [phoneAttempted, setPhoneAttempted] = useState(false);
 
   // ── carregar dados do backend ──────────────────────────────────────
   useEffect(() => {
@@ -126,8 +135,9 @@ function Account() {
   // ── handlers ───────────────────────────────────────────────────────
 
   async function handleSaveEdit() {
+    setPersonalAttempted(true);
     if (!editData.name || !editData.email) {
-      alert("Preencha todos os campos obrigatórios.");
+      setNotice({ title: "Atenção", message: "Preencha todos os campos obrigatórios." });
       return;
     }
     try {
@@ -139,9 +149,9 @@ function Account() {
       });
       setCustomer({ ...customer, ...editData });
       setIsEditing(false);
-      alert("Dados atualizados com sucesso!");
+      setNotice({ title: "Sucesso", message: "Dados atualizados com sucesso!" });
     } catch {
-      alert("Erro ao atualizar dados.");
+      setNotice({ title: "Erro", message: "Erro ao atualizar dados." });
     }
   }
 
@@ -153,6 +163,7 @@ function Account() {
       birthDate: customer.birthDate ? customer.birthDate.split('T')[0] : '',
       cpf: customer.cpf,
     });
+    setPersonalAttempted(false);
     setIsEditing(false);
   }
 
@@ -163,11 +174,12 @@ function Account() {
       setIsInactivated(true);
       setShowInactivateModal(false);
     } catch {
-      alert("Erro ao inativar conta.");
+      setNotice({ title: "Erro", message: "Erro ao inativar conta." });
     }
   }
 
   async function handleChangePassword() {
+    setPasswordAttempted(true);
     if (!passwordForm.newPassword || !passwordForm.confirmPassword) {
       setPasswordError("Preencha todos os campos.");
       return;
@@ -191,7 +203,7 @@ function Account() {
       setPasswordError(null);
       setShowPasswordModal(false);
       setPasswordForm({ newPassword: "", confirmPassword: "" });
-      alert("Senha alterada com sucesso!");
+      setNotice({ title: "Sucesso", message: "Senha alterada com sucesso!" });
     } catch {
       setPasswordError("Erro ao alterar senha.");
     }
@@ -204,12 +216,14 @@ function Account() {
       areaCode: phone.areaCode || "",
       number: phone.number || "",
     });
+    setPhoneAttempted(false);
     setShowPhoneModal(true);
   }
 
   async function handleSavePhone() {
+    setPhoneAttempted(true);
     if (!phoneForm.type || !phoneForm.areaCode || !phoneForm.number) {
-      alert("Preencha todos os campos do telefone.");
+      setNotice({ title: "Atenção", message: "Preencha todos os campos do telefone." });
       return;
     }
     try {
@@ -224,7 +238,7 @@ function Account() {
       setPhones(updated);
       setShowPhoneModal(false);
     } catch {
-      alert("Erro ao salvar telefone.");
+      setNotice({ title: "Erro", message: "Erro ao salvar telefone." });
     }
   }
 
@@ -234,6 +248,7 @@ function Account() {
       number: "", complement: "", neighborhood: "", city: "",
       state: "", country: "Brasil", zipCode: "", notes: "",
     });
+    setAddressAttempted(false);
     setShowAddressModal(true);
   }
 
@@ -253,12 +268,17 @@ function Account() {
       zipCode: address.zipCode || "",
       notes: address.notes || "",
     });
+    setAddressAttempted(false);
     setShowAddressModal(true);
   }
 
   async function handleSaveAddress() {
-    if (!addressForm.identifierName || !addressForm.street || !addressForm.number || !addressForm.city || !addressForm.zipCode) {
-      alert("Preencha os campos obrigatórios do endereço.");
+    setAddressAttempted(true);
+    // RN0023 - campos obrigatórios do endereço (complemento e observações são opcionais)
+    if (!addressForm.identifierName || !addressForm.residenceType || !addressForm.streetType ||
+        !addressForm.street || !addressForm.number || !addressForm.neighborhood ||
+        !addressForm.city || !addressForm.state || !addressForm.country || !addressForm.zipCode) {
+      setNotice({ title: "Atenção", message: "Preencha os campos obrigatórios do endereço." });
       return;
     }
     try {
@@ -271,14 +291,15 @@ function Account() {
       setDeliveryAddresses(updated);
       setShowAddressModal(false);
     } catch {
-      alert("Erro ao salvar endereço.");
+      setNotice({ title: "Erro", message: "Erro ao salvar endereço." });
     }
   }
 
   async function handleSaveCard() {
+    setCardAttempted(true);
     if (!cardForm.cardNumber || !cardForm.holderName || !cardForm.brand ||
         !cardForm.expirationMonth || !cardForm.expirationYear || !cardForm.cvv) {
-      alert("Preencha todos os campos do cartão.");
+      setNotice({ title: "Atenção", message: "Preencha todos os campos do cartão." });
       return;
     }
     try {
@@ -288,30 +309,52 @@ function Account() {
       setShowCardModal(false);
       setCardForm({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "" });
     } catch {
-      alert("Erro ao salvar cartão.");
+      setNotice({ title: "Erro", message: "Erro ao salvar cartão." });
     }
   }
 
   async function handleDeleteAddress(addressId: number) {
-    if (!confirm("Deseja excluir este endereço?")) return;
-    try {
-      await deleteAddress(customer.id, addressId);
-      const updated = await getAddresses(customer.id);
-      setDeliveryAddresses(updated);
-    } catch {
-      alert("Erro ao excluir endereço.");
+    // RN0021/RN0022 - todo cliente deve manter ao menos um endereço de cobrança
+    // e ao menos um endereço de entrega cadastrado
+    const addressToDelete = deliveryAddresses.find((a: any) => a.id === addressId);
+    if (addressToDelete && (addressToDelete.identifierName === "Cobrança" || addressToDelete.identifierName === "Entrega")) {
+      const sameTypeCount = deliveryAddresses.filter((a: any) => a.identifierName === addressToDelete.identifierName).length;
+      if (sameTypeCount <= 1) {
+        const tipo = addressToDelete.identifierName === "Cobrança" ? "cobrança" : "entrega";
+        setNotice({ title: "Não é possível excluir", message: `É obrigatório manter ao menos um endereço de ${tipo} cadastrado.` });
+        return;
+      }
     }
+
+    setConfirmDialog({
+      message: "Deseja excluir este endereço?",
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        try {
+          await deleteAddress(customer.id, addressId);
+          const updated = await getAddresses(customer.id);
+          setDeliveryAddresses(updated);
+        } catch {
+          setNotice({ title: "Erro", message: "Erro ao excluir endereço." });
+        }
+      },
+    });
   }
 
   async function handleDeleteCard(cardId: number) {
-    if (!confirm("Deseja excluir este cartão?")) return;
-    try {
-      await deleteCreditCard(customer.id, cardId);
-      const updated = await getCreditCards(customer.id);
-      setCreditCards(updated);
-    } catch {
-      alert("Erro ao excluir cartão.");
-    }
+    setConfirmDialog({
+      message: "Deseja excluir este cartão?",
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        try {
+          await deleteCreditCard(customer.id, cardId);
+          const updated = await getCreditCards(customer.id);
+          setCreditCards(updated);
+        } catch {
+          setNotice({ title: "Erro", message: "Erro ao excluir cartão." });
+        }
+      },
+    });
   }
 
   async function handleSetPreferredCard(cardId: number) {
@@ -320,7 +363,7 @@ function Account() {
       const updated = await getCreditCards(customer.id);
       setCreditCards(updated);
     } catch {
-      alert("Erro ao definir cartão preferencial.");
+      setNotice({ title: "Erro", message: "Erro ao definir cartão preferencial." });
     }
   }
 
@@ -379,10 +422,12 @@ function Account() {
             <div>
               <p className={styles.infoLabel}>Nome</p>
               <input className={styles.editInput} value={editData.name} onChange={(e) => setEditData({ ...editData, name: e.target.value })} />
+              {personalAttempted && !editData.name && <p className={styles.fieldError}>Campo obrigatório</p>}
             </div>
             <div>
               <p className={styles.infoLabel}>E-mail</p>
               <input className={styles.editInput} value={editData.email} onChange={(e) => setEditData({ ...editData, email: e.target.value })} />
+              {personalAttempted && !editData.email && <p className={styles.fieldError}>Campo obrigatório</p>}
             </div>
             <div>
               <p className={styles.infoLabel}>CPF</p>
@@ -435,8 +480,8 @@ function Account() {
           </div>
         ) : (
           <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
-            <button className={styles.actionButton} onClick={() => setIsEditing(true)}>Editar dados</button>
-            <button className={styles.cancelButton} onClick={() => setShowPasswordModal(true)}>Alterar senha</button>
+            <button className={styles.actionButton} onClick={() => { setPersonalAttempted(false); setIsEditing(true); }}>Editar dados</button>
+            <button className={styles.cancelButton} onClick={() => { setPasswordAttempted(false); setShowPasswordModal(true); }}>Alterar senha</button>
           </div>
         )}
       </div>
@@ -472,6 +517,7 @@ function Account() {
               <option value="Residencial">Residencial</option>
               <option value="Comercial">Comercial</option>
             </select>
+            {phoneAttempted && !phoneForm.type && <p className={styles.fieldError}>Campo obrigatório</p>}
             <IMaskInput
               mask="00"
               className={styles.editInput}
@@ -479,6 +525,7 @@ function Account() {
               value={phoneForm.areaCode}
               onAccept={(value: string) => setPhoneForm({ ...phoneForm, areaCode: value })}
             />
+            {phoneAttempted && !phoneForm.areaCode && <p className={styles.fieldError}>Campo obrigatório</p>}
             <IMaskInput
               mask="00000-0000"
               className={styles.editInput}
@@ -486,6 +533,7 @@ function Account() {
               value={phoneForm.number}
               onAccept={(value: string) => setPhoneForm({ ...phoneForm, number: value })}
             />
+            {phoneAttempted && !phoneForm.number && <p className={styles.fieldError}>Campo obrigatório</p>}
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleSavePhone}>Salvar</button>
               <button className={styles.cancelButton} onClick={() => setShowPhoneModal(false)}>Cancelar</button>
@@ -530,7 +578,9 @@ function Account() {
               <option value="Cobrança">Endereço de Cobrança</option>
               <option value="Entrega">Endereço de Entrega</option>
             </select>
+            {addressAttempted && !addressForm.identifierName && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={addressForm.residenceType} onChange={(e) => setAddressForm({ ...addressForm, residenceType: e.target.value })} />
+            {addressAttempted && !addressForm.residenceType && <p className={styles.fieldError}>Campo obrigatório</p>}
             <select className={styles.editInput} value={addressForm.streetType} onChange={(e) => setAddressForm({ ...addressForm, streetType: e.target.value })}>
               <option value="">Tipo logradouro</option>
               <option value="Rua">Rua</option>
@@ -538,13 +588,20 @@ function Account() {
               <option value="Travessa">Travessa</option>
               <option value="Alameda">Alameda</option>
             </select>
+            {addressAttempted && !addressForm.streetType && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Logradouro" value={addressForm.street} onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })} />
+            {addressAttempted && !addressForm.street && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Número" value={addressForm.number} onChange={(e) => setAddressForm({ ...addressForm, number: e.target.value })} />
+            {addressAttempted && !addressForm.number && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Complemento (opcional)" value={addressForm.complement} onChange={(e) => setAddressForm({ ...addressForm, complement: e.target.value })} />
             <input className={styles.editInput} placeholder="Bairro" value={addressForm.neighborhood} onChange={(e) => setAddressForm({ ...addressForm, neighborhood: e.target.value })} />
+            {addressAttempted && !addressForm.neighborhood && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Cidade" value={addressForm.city} onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })} />
+            {addressAttempted && !addressForm.city && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Estado (ex: SP)" value={addressForm.state} onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })} />
+            {addressAttempted && !addressForm.state && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="País" value={addressForm.country} onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })} />
+            {addressAttempted && !addressForm.country && <p className={styles.fieldError}>Campo obrigatório</p>}
             <IMaskInput
               mask="00000-000"
               className={styles.editInput}
@@ -552,11 +609,35 @@ function Account() {
               value={addressForm.zipCode}
               onAccept={(value: string) => setAddressForm({ ...addressForm, zipCode: value })}
             />
+            {addressAttempted && !addressForm.zipCode && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Observações (opcional)" value={addressForm.notes} onChange={(e) => setAddressForm({ ...addressForm, notes: e.target.value })} />
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleSaveAddress}>Salvar</button>
               <button className={styles.cancelButton} onClick={() => setShowAddressModal(false)}>Cancelar</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE AVISO (substitui alert()) */}
+      {notice && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <h3>{notice.title}</h3>
+            <p>{notice.message}</p>
+            <button className={styles.actionButton} onClick={() => setNotice(null)}>ok</button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMAÇÃO (substitui confirm()) */}
+      {confirmDialog && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <h3>Confirmar ação</h3>
+            <p>{confirmDialog.message}</p>
+            <button className={styles.inactivateButton} onClick={confirmDialog.onConfirm}>Sim, excluir</button>
+            <button className={styles.cancelButton} onClick={() => setConfirmDialog(null)}>Cancelar</button>
           </div>
         </div>
       )}
@@ -580,7 +661,7 @@ function Account() {
           </div>
         </div>
       ))}
-      <button className={styles.actionButton} onClick={() => setShowCardModal(true)}>Novo cartão</button>
+      <button className={styles.actionButton} onClick={() => { setCardAttempted(false); setShowCardModal(true); }}>Novo cartão</button>
 
       {showCardModal && (
         <div className={styles.modalOverlay}>
@@ -593,7 +674,9 @@ function Account() {
               value={cardForm.cardNumber}
               onAccept={(value: string) => setCardForm({ ...cardForm, cardNumber: value.replace(/\s/g, '') })}
             />
+            {cardAttempted && !cardForm.cardNumber && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} placeholder="Nome impresso" value={cardForm.holderName} onChange={(e) => setCardForm({ ...cardForm, holderName: e.target.value })} />
+            {cardAttempted && !cardForm.holderName && <p className={styles.fieldError}>Campo obrigatório</p>}
             <select className={styles.editInput} value={cardForm.brand} onChange={(e) => setCardForm({ ...cardForm, brand: e.target.value })}>
               <option value="">Selecione a bandeira</option>
               <option value="Visa">Visa</option>
@@ -601,6 +684,7 @@ function Account() {
               <option value="Elo">Elo</option>
               <option value="American Express">American Express</option>
             </select>
+            {cardAttempted && !cardForm.brand && <p className={styles.fieldError}>Campo obrigatório</p>}
             <IMaskInput
               mask="00"
               className={styles.editInput}
@@ -608,6 +692,7 @@ function Account() {
               value={cardForm.expirationMonth}
               onAccept={(value: string) => setCardForm({ ...cardForm, expirationMonth: value })}
             />
+            {cardAttempted && !cardForm.expirationMonth && <p className={styles.fieldError}>Campo obrigatório</p>}
             <IMaskInput
               mask="0000"
               className={styles.editInput}
@@ -615,7 +700,9 @@ function Account() {
               value={cardForm.expirationYear}
               onAccept={(value: string) => setCardForm({ ...cardForm, expirationYear: value })}
             />
+            {cardAttempted && !cardForm.expirationYear && <p className={styles.fieldError}>Campo obrigatório</p>}
             <input className={styles.editInput} type="password" placeholder="CVV" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} />
+            {cardAttempted && !cardForm.cvv && <p className={styles.fieldError}>Campo obrigatório</p>}
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleSaveCard}>Salvar</button>
               <button className={styles.cancelButton} onClick={() => setShowCardModal(false)}>Cancelar</button>
@@ -647,12 +734,14 @@ function Account() {
           <div className={styles.modal}>
             <h3>Alterar senha</h3>
             <input className={styles.editInput} type="password" placeholder="Nova senha" value={passwordForm.newPassword} onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })} />
+            {passwordAttempted && !passwordForm.newPassword && <p className={styles.fieldError}>Campo obrigatório</p>}
             <p className={styles.passwordHint}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
             <input className={styles.editInput} type="password" placeholder="Confirmar nova senha" value={passwordForm.confirmPassword} onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })} />
+            {passwordAttempted && !passwordForm.confirmPassword && <p className={styles.fieldError}>Campo obrigatório</p>}
             {passwordError && <p className={styles.passwordError}>{passwordError}</p>}
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleChangePassword}>Salvar</button>
-              <button className={styles.cancelButton} onClick={() => { setShowPasswordModal(false); setPasswordError(null); }}>Cancelar</button>
+              <button className={styles.cancelButton} onClick={() => { setShowPasswordModal(false); setPasswordError(null); setPasswordAttempted(false); }}>Cancelar</button>
             </div>
           </div>
         </div>

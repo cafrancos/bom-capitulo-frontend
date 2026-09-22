@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 import type { RegisterFormData } from "../../support/commands";
 
-describe("Cadastrar Cliente", () => {
+describe("RF0021- Cadastrar Cliente", () => {
   function validData(overrides: Partial<RegisterFormData> = {}): RegisterFormData {
     const timestamp = Date.now();
     return {
@@ -45,7 +45,7 @@ describe("Cadastrar Cliente", () => {
   });
 
   //  dados pessoais obrigatórios
-  it("dweeve exibir erro ao tentar cadastrar sem preencher os dados pessoais", () => {
+  it("deve exibir erro ao tentar cadastrar sem preencher os dados pessoais", () => {
     cy.submitRegisterForm();
     cy.screenshot("erro-dados-pessoais");
     cy.readingPause();

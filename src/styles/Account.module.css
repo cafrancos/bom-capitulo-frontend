@@ -206,6 +206,12 @@
   color: var(--color-text-muted);
 }
 
+.fieldError {
+  color: var(--color-danger);
+  font-size: 12px;
+  margin: -6px 0 4px;
+}
+
 .passwordError {
   color: var(--color-danger);
   font-size: 13px;

@@ -73,6 +73,7 @@ function Register() {
 
   const [error, setError] = useState<string | null>(null);
   const [clientCode, setClientCode] = useState<string | null>(null);
+  const [attempted, setAttempted] = useState(false);
   const navigate = useNavigate();
 
   function handleSameAddress(checked: boolean) {
@@ -95,6 +96,7 @@ function Register() {
   }
 
   async function handleRegister() {
+    setAttempted(true);
 
     // RN0026 - validação de campos obrigatórios
     if (!personal.gender || !personal.name || !personal.birthDate || !personal.cpf || !personal.email) {
@@ -272,140 +274,203 @@ function Register() {
       {/* DADOS PESSOAIS */}
       <h4 className={styles.sectionTitle}>Dados Pessoais</h4>
       <div className={styles.formGrid}>
-        <select className={styles.formSelect} value={personal.gender} onChange={(e) => setPersonal({ ...personal, gender: e.target.value })}>
-          <option value="">Selecione o gênero</option>
-          <option value="Feminino">Feminino</option>
-          <option value="Masculino">Masculino</option>
-          <option value="PrefiroNaoInformar">Prefiro não informar</option>
-        </select>
+        <div>
+          <select className={styles.formSelect} value={personal.gender} onChange={(e) => setPersonal({ ...personal, gender: e.target.value })}>
+            <option value="">Selecione o gênero</option>
+            <option value="Feminino">Feminino</option>
+            <option value="Masculino">Masculino</option>
+            <option value="PrefiroNaoInformar">Prefiro não informar</option>
+          </select>
+          {attempted && !personal.gender && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <input
-          className={styles.formInput}
-          placeholder="Nome completo"
-          value={personal.name}
-          onChange={(e) => setPersonal({ ...personal, name: e.target.value })}
-        />
+        <div>
+          <input
+            className={styles.formInput}
+            placeholder="Nome completo"
+            value={personal.name}
+            onChange={(e) => setPersonal({ ...personal, name: e.target.value })}
+          />
+          {attempted && !personal.name && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <IMaskInput
-          mask="00/00/0000"
-          className={styles.formInput}
-          placeholder="Data de nascimento (DD/MM/AAAA)"
-          value={personal.birthDate}
-          onAccept={(value: string) => setPersonal({ ...personal, birthDate: value })}
-        />
+        <div>
+          <IMaskInput
+            mask="00/00/0000"
+            className={styles.formInput}
+            placeholder="Data de nascimento (DD/MM/AAAA)"
+            value={personal.birthDate}
+            onAccept={(value: string) => setPersonal({ ...personal, birthDate: value })}
+          />
+          {attempted && !personal.birthDate && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <IMaskInput
-          mask="000.000.000-00"
-          className={styles.formInput}
-          placeholder="CPF"
-          value={personal.cpf}
-          onAccept={(value: string) => setPersonal({ ...personal, cpf: value })}
-        />
+        <div>
+          <IMaskInput
+            mask="000.000.000-00"
+            className={styles.formInput}
+            placeholder="CPF"
+            value={personal.cpf}
+            onAccept={(value: string) => setPersonal({ ...personal, cpf: value })}
+          />
+          {attempted && !personal.cpf && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <input
-          className={`${styles.formInput} ${styles.formGridFull}`}
-          type="email"
-          placeholder="E-mail"
-          value={personal.email}
-          onChange={(e) => setPersonal({ ...personal, email: e.target.value })}
-        />
+        <div className={styles.formGridFull}>
+          <input
+            className={styles.formInput}
+            type="email"
+            placeholder="E-mail"
+            value={personal.email}
+            onChange={(e) => setPersonal({ ...personal, email: e.target.value })}
+          />
+          {attempted && !personal.email && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
       </div>
 
       {/* TELEFONE */}
       <h4 className={styles.sectionTitle}>Telefone</h4>
       <div className={styles.formGrid}>
-        <select className={styles.formSelect} value={phone.type} onChange={(e) => setPhone({ ...phone, type: e.target.value })}>
-          <option value="">Tipo</option>
-          <option value="Celular">Celular</option>
-          <option value="Residencial">Residencial</option>
-          <option value="Comercial">Comercial</option>
-        </select>
+        <div>
+          <select className={styles.formSelect} value={phone.type} onChange={(e) => setPhone({ ...phone, type: e.target.value })}>
+            <option value="">Tipo</option>
+            <option value="Celular">Celular</option>
+            <option value="Residencial">Residencial</option>
+            <option value="Comercial">Comercial</option>
+          </select>
+          {attempted && !phone.type && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <IMaskInput
-          mask="00"
-          className={styles.formInput}
-          placeholder="DDD"
-          value={phone.areaCode}
-          onAccept={(value: string) => setPhone({ ...phone, areaCode: value })}
-        />
+        <div>
+          <IMaskInput
+            mask="00"
+            className={styles.formInput}
+            placeholder="DDD"
+            value={phone.areaCode}
+            onAccept={(value: string) => setPhone({ ...phone, areaCode: value })}
+          />
+          {attempted && !phone.areaCode && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <IMaskInput
-          mask="00000-0000"
-          className={styles.formInput}
-          placeholder="Número"
-          value={phone.number}
-          onAccept={(value: string) => setPhone({ ...phone, number: value })}
-        />
+        <div>
+          <IMaskInput
+            mask="00000-0000"
+            className={styles.formInput}
+            placeholder="Número"
+            value={phone.number}
+            onAccept={(value: string) => setPhone({ ...phone, number: value })}
+          />
+          {attempted && !phone.number && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
       </div>
 
       {/* SENHA */}
       <h4 className={styles.sectionTitle}>Senha</h4>
       <p className={styles.passwordHint}>Mínimo 8 caracteres, maiúsculas, minúsculas e especiais</p>
       <div className={styles.formGrid}>
-        <div className={styles.passwordFieldWrapper}>
-          <input
-            className={styles.formInput}
-            type={showPassword ? 'text' : 'password'}
-            placeholder="Insira sua senha"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button
-            type="button"
-            className={styles.passwordToggleButton}
-            onClick={() => setShowPassword(!showPassword)}
-          >
-            {showPassword ? '🙈' : '👁️'}
-          </button>
+        <div>
+          <div className={styles.passwordFieldWrapper}>
+            <input
+              className={styles.formInput}
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Insira sua senha"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className={styles.passwordToggleButton}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? '🙈' : '👁️'}
+            </button>
+          </div>
+          {attempted && !password && <p className={styles.fieldError}>Campo obrigatório</p>}
         </div>
 
-        <div className={styles.passwordFieldWrapper}>
-          <input
-            className={styles.formInput}
-            type={showConfirmPassword ? 'text' : 'password'}
-            placeholder="Confirmar senha"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-          <button
-            type="button"
-            className={styles.passwordToggleButton}
-            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-          >
-            {showConfirmPassword ? '🙈' : '👁️'}
-          </button>
+        <div>
+          <div className={styles.passwordFieldWrapper}>
+            <input
+              className={styles.formInput}
+              type={showConfirmPassword ? 'text' : 'password'}
+              placeholder="Confirmar senha"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className={styles.passwordToggleButton}
+              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            >
+              {showConfirmPassword ? '🙈' : '👁️'}
+            </button>
+          </div>
+          {attempted && !confirmPassword && <p className={styles.fieldError}>Campo obrigatório</p>}
         </div>
       </div>
 
       {/* ENDEREÇO DE COBRANÇA (RN0021) */}
       <h4 className={styles.sectionTitle}>Endereço de Cobrança</h4>
       <div className={styles.formGrid}>
-        <input className={styles.formInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={billingAddress.residenceType} onChange={(e) => setBillingAddress({ ...billingAddress, residenceType: e.target.value })} />
+        <div>
+          <input className={styles.formInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={billingAddress.residenceType} onChange={(e) => setBillingAddress({ ...billingAddress, residenceType: e.target.value })} />
+          {attempted && !billingAddress.residenceType && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <select className={styles.formSelect} value={billingAddress.streetType} onChange={(e) => setBillingAddress({ ...billingAddress, streetType: e.target.value })}>
-          <option value="">Tipo logradouro</option>
-          <option value="Rua">Rua</option>
-          <option value="Avenida">Avenida</option>
-          <option value="Travessa">Travessa</option>
-          <option value="Alameda">Alameda</option>
-        </select>
+        <div>
+          <select className={styles.formSelect} value={billingAddress.streetType} onChange={(e) => setBillingAddress({ ...billingAddress, streetType: e.target.value })}>
+            <option value="">Tipo logradouro</option>
+            <option value="Rua">Rua</option>
+            <option value="Avenida">Avenida</option>
+            <option value="Travessa">Travessa</option>
+            <option value="Alameda">Alameda</option>
+          </select>
+          {attempted && !billingAddress.streetType && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Logradouro" value={billingAddress.street} onChange={(e) => setBillingAddress({ ...billingAddress, street: e.target.value })} />
-        <input className={styles.formInput} placeholder="Número" value={billingAddress.number} onChange={(e) => setBillingAddress({ ...billingAddress, number: e.target.value })} />
+        <div className={styles.formGridFull}>
+          <input className={styles.formInput} placeholder="Logradouro" value={billingAddress.street} onChange={(e) => setBillingAddress({ ...billingAddress, street: e.target.value })} />
+          {attempted && !billingAddress.street && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
+
+        <div>
+          <input className={styles.formInput} placeholder="Número" value={billingAddress.number} onChange={(e) => setBillingAddress({ ...billingAddress, number: e.target.value })} />
+          {attempted && !billingAddress.number && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
+
         <input className={styles.formInput} placeholder="Complemento (opcional)" value={billingAddress.complement} onChange={(e) => setBillingAddress({ ...billingAddress, complement: e.target.value })} />
-        <input className={styles.formInput} placeholder="Bairro" value={billingAddress.neighborhood} onChange={(e) => setBillingAddress({ ...billingAddress, neighborhood: e.target.value })} />
 
-        <IMaskInput
-          mask="00000-000"
-          className={styles.formInput}
-          placeholder="CEP"
-          value={billingAddress.zipCode}
-          onAccept={(value: string) => setBillingAddress({ ...billingAddress, zipCode: value })}
-        />
+        <div>
+          <input className={styles.formInput} placeholder="Bairro" value={billingAddress.neighborhood} onChange={(e) => setBillingAddress({ ...billingAddress, neighborhood: e.target.value })} />
+          {attempted && !billingAddress.neighborhood && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
 
-        <input className={styles.formInput} placeholder="Cidade" value={billingAddress.city} onChange={(e) => setBillingAddress({ ...billingAddress, city: e.target.value })} />
-        <input className={styles.formInput} placeholder="Estado" value={billingAddress.state} onChange={(e) => setBillingAddress({ ...billingAddress, state: e.target.value })} />
-        <input className={styles.formInput} placeholder="País" value={billingAddress.country} onChange={(e) => setBillingAddress({ ...billingAddress, country: e.target.value })} />
+        <div>
+          <IMaskInput
+            mask="00000-000"
+            className={styles.formInput}
+            placeholder="CEP"
+            value={billingAddress.zipCode}
+            onAccept={(value: string) => setBillingAddress({ ...billingAddress, zipCode: value })}
+          />
+          {attempted && !billingAddress.zipCode && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
+
+        <div>
+          <input className={styles.formInput} placeholder="Cidade" value={billingAddress.city} onChange={(e) => setBillingAddress({ ...billingAddress, city: e.target.value })} />
+          {attempted && !billingAddress.city && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
+
+        <div>
+          <input className={styles.formInput} placeholder="Estado" value={billingAddress.state} onChange={(e) => setBillingAddress({ ...billingAddress, state: e.target.value })} />
+          {attempted && !billingAddress.state && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
+
+        <div>
+          <input className={styles.formInput} placeholder="País" value={billingAddress.country} onChange={(e) => setBillingAddress({ ...billingAddress, country: e.target.value })} />
+          {attempted && !billingAddress.country && <p className={styles.fieldError}>Campo obrigatório</p>}
+        </div>
+
         <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Observações (opcional)" value={billingAddress.notes} onChange={(e) => setBillingAddress({ ...billingAddress, notes: e.target.value })} />
       </div>
 
@@ -418,32 +483,65 @@ function Register() {
 
       {!sameAsBilling && (
         <div className={styles.formGrid}>
-          <input className={styles.formInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={deliveryAddress.residenceType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, residenceType: e.target.value })} />
+          <div>
+            <input className={styles.formInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={deliveryAddress.residenceType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, residenceType: e.target.value })} />
+            {attempted && !deliveryAddress.residenceType && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
 
-          <select className={styles.formSelect} value={deliveryAddress.streetType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, streetType: e.target.value })}>
-            <option value="">Tipo logradouro</option>
-            <option value="Rua">Rua</option>
-            <option value="Avenida">Avenida</option>
-            <option value="Travessa">Travessa</option>
-            <option value="Alameda">Alameda</option>
-          </select>
+          <div>
+            <select className={styles.formSelect} value={deliveryAddress.streetType} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, streetType: e.target.value })}>
+              <option value="">Tipo logradouro</option>
+              <option value="Rua">Rua</option>
+              <option value="Avenida">Avenida</option>
+              <option value="Travessa">Travessa</option>
+              <option value="Alameda">Alameda</option>
+            </select>
+            {attempted && !deliveryAddress.streetType && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
 
-          <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Logradouro" value={deliveryAddress.street} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, street: e.target.value })} />
-          <input className={styles.formInput} placeholder="Número" value={deliveryAddress.number} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, number: e.target.value })} />
+          <div className={styles.formGridFull}>
+            <input className={styles.formInput} placeholder="Logradouro" value={deliveryAddress.street} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, street: e.target.value })} />
+            {attempted && !deliveryAddress.street && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
+
+          <div>
+            <input className={styles.formInput} placeholder="Número" value={deliveryAddress.number} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, number: e.target.value })} />
+            {attempted && !deliveryAddress.number && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
+
           <input className={styles.formInput} placeholder="Complemento (opcional)" value={deliveryAddress.complement} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, complement: e.target.value })} />
-          <input className={styles.formInput} placeholder="Bairro" value={deliveryAddress.neighborhood} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, neighborhood: e.target.value })} />
 
-          <IMaskInput
-            mask="00000-000"
-            className={styles.formInput}
-            placeholder="CEP"
-            value={deliveryAddress.zipCode}
-            onAccept={(value: string) => setDeliveryAddress({ ...deliveryAddress, zipCode: value })}
-          />
+          <div>
+            <input className={styles.formInput} placeholder="Bairro" value={deliveryAddress.neighborhood} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, neighborhood: e.target.value })} />
+            {attempted && !deliveryAddress.neighborhood && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
 
-          <input className={styles.formInput} placeholder="Cidade" value={deliveryAddress.city} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, city: e.target.value })} />
-          <input className={styles.formInput} placeholder="Estado" value={deliveryAddress.state} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, state: e.target.value })} />
-          <input className={styles.formInput} placeholder="País" value={deliveryAddress.country} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, country: e.target.value })} />
+          <div>
+            <IMaskInput
+              mask="00000-000"
+              className={styles.formInput}
+              placeholder="CEP"
+              value={deliveryAddress.zipCode}
+              onAccept={(value: string) => setDeliveryAddress({ ...deliveryAddress, zipCode: value })}
+            />
+            {attempted && !deliveryAddress.zipCode && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
+
+          <div>
+            <input className={styles.formInput} placeholder="Cidade" value={deliveryAddress.city} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, city: e.target.value })} />
+            {attempted && !deliveryAddress.city && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
+
+          <div>
+            <input className={styles.formInput} placeholder="Estado" value={deliveryAddress.state} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, state: e.target.value })} />
+            {attempted && !deliveryAddress.state && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
+
+          <div>
+            <input className={styles.formInput} placeholder="País" value={deliveryAddress.country} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, country: e.target.value })} />
+            {attempted && !deliveryAddress.country && <p className={styles.fieldError}>Campo obrigatório</p>}
+          </div>
+
           <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Observações (opcional)" value={deliveryAddress.notes} onChange={(e) => setDeliveryAddress({ ...deliveryAddress, notes: e.target.value })} />
         </div>
       )}

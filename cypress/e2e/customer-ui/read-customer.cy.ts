@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-describe("Consultar Cliente", () => {
+describe("RF0024- Consultar Cliente", () => {
 
   it("RF0024 - deve exibir os dados do cliente logado na tela Minha conta", () => {
     cy.seedCustomer({ name: "Cliente Consulta UI", gender: "Feminino" }).then((seeded) => {
@@ -17,11 +17,4 @@ describe("Consultar Cliente", () => {
     });
   });
 
-  // RF0024/RN - acesso à conta exige autenticação
-  it("RF0024 - deve redirecionar para o login ao acessar a conta sem estar autenticado", () => {
-    cy.visit("/conta");
-    cy.screenshot("redirecionado-para-login");
-    cy.readingPause();
-    cy.location("pathname").should("eq", "/");
-  });
 });

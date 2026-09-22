@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 import type { SeededCustomer } from "../../support/commands";
 
-describe("Alterar Cliente", () => {
+describe("RF0022- Alterar Cliente", () => {
   let customer: SeededCustomer;
 
   beforeEach(() => {
@@ -22,12 +22,14 @@ describe("Alterar Cliente", () => {
     cy.screenshot("nome-editado");
     cy.readingPause();
 
-    cy.window().then((win) => cy.stub(win, "alert").as("alertStub"));
     cy.contains("button", "Salvar").click();
     cy.screenshot("apos-salvar");
     cy.readingPause();
 
-    cy.get("@alertStub").should("have.been.calledWith", "Dados atualizados com sucesso!");
+    cy.contains("h3", "Sucesso").should("be.visible");
+    cy.contains("Dados atualizados com sucesso!").should("be.visible");
+    cy.contains("button", "ok").click();
+
     cy.contains("Nome Atualizado UI").should("be.visible");
   });
 
@@ -38,12 +40,12 @@ describe("Alterar Cliente", () => {
     cy.screenshot("nome-em-branco");
     cy.readingPause();
 
-    cy.window().then((win) => cy.stub(win, "alert").as("alertStub"));
     cy.contains("button", "Salvar").click();
     cy.screenshot("alerta-campo-obrigatorio");
     cy.readingPause();
 
-    cy.get("@alertStub").should("have.been.calledWith", "Preencha todos os campos obrigatórios.");
+    cy.contains("h3", "Atenção").should("be.visible");
+    cy.contains("Preencha todos os campos obrigatórios.").should("be.visible");
   });
 
   // cancelar edição não deve persistir alterações
@@ -60,6 +62,64 @@ describe("Alterar Cliente", () => {
     cy.contains(customer.name).should("be.visible");
   });
 
+  // RNF0034 - alterar endereço sem precisar editar os demais dados cadastrais
+  it("deve alterar o endereço do cliente pela tela", () => {
+    cy.seedAddress(customer.id, { city: "São Paulo" }).then(() => {
+      cy.visit("/conta");
+
+      // match exato: "Editar" (endereço) e não "Editar dados" (dados pessoais)
+      cy.contains(/^Editar$/).click();
+      cy.screenshot("modal-editar-endereco-aberto");
+      cy.readingPause();
+
+      cy.get('input[placeholder="Cidade"]').clear().type("Rio de Janeiro");
+      cy.screenshot("cidade-editada");
+      cy.readingPause();
+
+      cy.contains("button", "Salvar").click();
+      cy.screenshot("endereco-atualizado");
+      cy.readingPause();
+
+      cy.contains("Rio de Janeiro").should("be.visible");
+    });
+  });
+
+  // RN0021 - não deve permitir excluir o único endereço de cobrança do cliente
+  it("deve bloquear a exclusão do único endereço de cobrança", () => {
+    cy.seedAddress(customer.id, { identifierName: "Cobrança", city: "São Paulo" }).then(() => {
+      cy.visit("/conta");
+
+      cy.contains("button", "Excluir").click();
+      cy.screenshot("modal-bloqueio-exclusao");
+      cy.readingPause();
+
+      cy.contains("h3", "Não é possível excluir").should("be.visible");
+      cy.contains("É obrigatório manter ao menos um endereço de cobrança cadastrado.").should("be.visible");
+      cy.contains("button", "ok").click();
+
+      cy.contains("São Paulo").should("be.visible");
+    });
+  });
+
+  // exclusão de um endereço não obrigatório passa pelo modal de confirmação
+  it("deve excluir um endereço extra após confirmar no modal", () => {
+    cy.seedAddress(customer.id, { identifierName: "Trabalho", city: "Curitiba" }).then(() => {
+      cy.visit("/conta");
+
+      cy.contains("button", "Excluir").click();
+      cy.screenshot("modal-confirmacao-exclusao");
+      cy.readingPause();
+
+      cy.contains("h3", "Confirmar ação").should("be.visible");
+      cy.contains("Deseja excluir este endereço?").should("be.visible");
+      cy.contains("button", "Sim, excluir").click();
+      cy.screenshot("endereco-excluido");
+      cy.readingPause();
+
+      cy.contains("Curitiba").should("not.exist");
+    });
+  });
+
   // alterar apenas a senha
   it("deve alterar a senha do cliente pela tela", () => {
     cy.contains("button", "Alterar senha").click();
@@ -70,13 +130,13 @@ describe("Alterar Cliente", () => {
     cy.screenshot("nova-senha-preenchida");
     cy.readingPause();
 
-    cy.window().then((win) => cy.stub(win, "alert").as("alertStub"));
     // Único botão "Salvar" na tela neste momento, pois é o único modal aberto
     cy.contains("button", "Salvar").click();
     cy.screenshot("senha-salva");
     cy.readingPause();
 
-    cy.get("@alertStub").should("have.been.calledWith", "Senha alterada com sucesso!");
+    cy.contains("h3", "Sucesso").should("be.visible");
+    cy.contains("Senha alterada com sucesso!").should("be.visible");
   });
 
   // senha forte também é exigida na troca de senha
@@ -101,5 +161,53 @@ describe("Alterar Cliente", () => {
     cy.readingPause();
 
     cy.contains("As senhas não coincidem.").should("be.visible");
+  });
+
+  // RF0027 - cadastro de cartão de crédito pela tela
+  it("deve cadastrar um cartão de crédito pela tela", () => {
+    cy.contains("button", "Novo cartão").click();
+    cy.screenshot("modal-novo-cartao-aberto");
+    cy.readingPause();
+
+    cy.get('input[placeholder="Número do cartão"]').type("4111111111111111");
+    cy.get('input[placeholder="Nome impresso"]').type("Cliente Teste UI");
+    cy.get("select").select("Visa");
+    cy.get('input[placeholder="Mês (ex: 12)"]').type("12");
+    cy.get('input[placeholder="Ano (ex: 2027)"]').type("2030");
+    cy.get('input[placeholder="CVV"]').type("123");
+    cy.screenshot("cartao-preenchido");
+    cy.readingPause();
+
+    cy.contains("button", "Salvar").click();
+    cy.screenshot("cartao-cadastrado");
+    cy.readingPause();
+
+    cy.contains("Visa **** 1111").should("be.visible");
+  });
+
+  // RN0024 - campos obrigatórios do cartão de crédito
+  it("deve alertar quando campos obrigatórios do cartão ficam em branco", () => {
+    cy.contains("button", "Novo cartão").click();
+    cy.contains("button", "Salvar").click();
+    cy.screenshot("alerta-cartao-obrigatorio");
+    cy.readingPause();
+
+    cy.contains("h3", "Atenção").should("be.visible");
+    cy.contains("Preencha todos os campos do cartão.").should("be.visible");
+  });
+
+  // RF0027 - deve haver um cartão configurado como preferencial
+  it("deve definir um cartão como preferencial", () => {
+    cy.seedCreditCard(customer.id, { brand: "Visa", cardNumber: "4111111111111111" }).then(() => {
+      cy.seedCreditCard(customer.id, { brand: "Mastercard", cardNumber: "5555555555554444" }).then(() => {
+        cy.visit("/conta");
+
+        cy.contains("button", "Definir como preferencial").click();
+        cy.screenshot("cartao-definido-preferencial");
+        cy.readingPause();
+
+        cy.contains("Preferencial").should("be.visible");
+      });
+    });
   });
 });

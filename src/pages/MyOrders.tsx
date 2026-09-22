@@ -1,16 +1,28 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { mockOrders } from "../mocks/order";
-import { mockCustomers } from "../mocks/customer";
 import type { OrderStatus } from "../types/order/OrderStatus";
 import styles from "../styles/myOrders.module.css";
 import { getStatusClass } from "../services/statusStyleService";
 import { translateStatus} from "../services/orderService";
 
 function MyOrders() {
-  const customer = mockCustomers[0];
-  const customerOrders = mockOrders.filter(o => o.customerId === customer.id);
-  const [orders, setOrders] = useState(customerOrders);
+  const navigate = useNavigate();
+
+  // ── pedidos do cliente logado ──────────────────────────────────────
+  const [orders, setOrders] = useState<typeof mockOrders>(() => {
+    const stored = sessionStorage.getItem('customer');
+    if (!stored) return [];
+    const logged = JSON.parse(stored);
+    return mockOrders.filter(o => o.customerId === logged.id);
+  });
+
+  // redireciona para o login se não houver cliente autenticado na sessão
+  useEffect(() => {
+    if (!sessionStorage.getItem('customer')) {
+      navigate('/');
+    }
+  }, [navigate]);
 
   // modal de confirmação simples
   const [showModal, setShowModal] = useState(false);

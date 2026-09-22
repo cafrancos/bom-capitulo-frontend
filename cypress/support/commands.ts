@@ -29,6 +29,19 @@ export interface SeededCustomer {
   password: string;
 }
 
+export interface SeededAddress {
+  id: number;
+  identifierName: string;
+  city: string;
+}
+
+export interface SeededCreditCard {
+  id: number;
+  brand: string;
+  lastFourDigits: string;
+  isPreferred: boolean;
+}
+
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
@@ -42,6 +55,8 @@ declare global {
       submitRegisterForm(): Chainable<void>;
       loginAsCustomer(clientCode: string, password: string): Chainable<void>;
       seedCustomer(overrides?: Partial<Record<string, unknown>>): Chainable<SeededCustomer>;
+      seedAddress(customerId: number, overrides?: Partial<Record<string, unknown>>): Chainable<SeededAddress>;
+      seedCreditCard(customerId: number, overrides?: Partial<Record<string, unknown>>): Chainable<SeededCreditCard>;
       readingPause(): Chainable<void>;
     }
   }
@@ -156,6 +171,55 @@ Cypress.Commands.add("seedCustomer", (overrides = {}) => {
       email: response.body.email,
       cpf: response.body.cpf,
       password,
+    }));
+});
+
+// RN0021/RN0022 - cria um endereço direto na API (arranjo de cenário) para
+// testes que precisam de um endereço já existente antes de exercitar a tela
+Cypress.Commands.add("seedAddress", (customerId: number, overrides = {}) => {
+  const payload = {
+    identifierName: "Cobrança",
+    residenceType: "Casa",
+    streetType: "Rua",
+    street: "Rua das Flores",
+    number: "123",
+    neighborhood: "Centro",
+    zipCode: "01001000",
+    city: "São Paulo",
+    state: "SP",
+    country: "Brasil",
+    ...overrides,
+  };
+
+  return cy
+    .request("POST", `${Cypress.expose("apiUrl")}/customers/${customerId}/addresses`, payload)
+    .then((response) => ({
+      id: response.body.id,
+      identifierName: response.body.identifierName,
+      city: response.body.city,
+    }));
+});
+
+// RF0027 - cria um cartão de crédito direto na API (arranjo de cenário) para
+// testes que precisam de um cartão já existente antes de exercitar a tela
+Cypress.Commands.add("seedCreditCard", (customerId: number, overrides = {}) => {
+  const payload = {
+    cardNumber: "4111111111111111",
+    holderName: "Cliente Teste",
+    brand: "Visa",
+    cvv: "123",
+    expirationMonth: "12",
+    expirationYear: "2030",
+    ...overrides,
+  };
+
+  return cy
+    .request("POST", `${Cypress.expose("apiUrl")}/customers/${customerId}/credit-cards`, payload)
+    .then((response) => ({
+      id: response.body.id,
+      brand: response.body.brand,
+      lastFourDigits: response.body.lastFourDigits,
+      isPreferred: response.body.isPreferred,
     }));
 });
 
