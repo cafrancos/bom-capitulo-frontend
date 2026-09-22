@@ -43,7 +43,6 @@ export interface SeededCreditCard {
 }
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
       fillPersonalDataSection(data: RegisterFormData): Chainable<void>;
@@ -62,7 +61,7 @@ declare global {
   }
 }
 
-// RN0026 - dados pessoais obrigatórios
+//dados pessoais obrigatórios
 Cypress.Commands.add("fillPersonalDataSection", (data: RegisterFormData) => {
   cy.contains("h4", "Dados Pessoais")
     .next()
@@ -75,7 +74,7 @@ Cypress.Commands.add("fillPersonalDataSection", (data: RegisterFormData) => {
     });
 });
 
-// RN0026 - telefone (tipo, DDD e número)
+//telefone (tipo, DDD e número)
 Cypress.Commands.add("fillPhoneSection", (data: RegisterFormData) => {
   cy.contains("h4", "Telefone")
     .next()
@@ -86,13 +85,13 @@ Cypress.Commands.add("fillPhoneSection", (data: RegisterFormData) => {
     });
 });
 
-// RNF0031/RNF0032 - senha e confirmação
+//senha e confirmação
 Cypress.Commands.add("fillPasswordSection", (data: RegisterFormData) => {
   cy.get('input[placeholder="Insira sua senha"]').type(data.password);
   cy.get('input[placeholder="Confirmar senha"]').type(data.confirmPassword);
 });
 
-// RN0021/RN0023 - endereço de cobrança
+//ndereço de cobrança
 Cypress.Commands.add("fillBillingAddressSection", (data: RegisterFormData) => {
   cy.contains("h4", "Endereço de Cobrança")
     .next()
@@ -108,12 +107,11 @@ Cypress.Commands.add("fillBillingAddressSection", (data: RegisterFormData) => {
     });
 });
 
-// RN0022 - usa o mesmo endereço de cobrança para entrega, evitando duplicar o preenchimento
 Cypress.Commands.add("useSameAddressForDelivery", () => {
   cy.contains("Usar o mesmo endereço de cobrança para entrega").click();
 });
 
-// RF0021 - preenche o formulário completo de cadastro de cliente pela tela
+
 Cypress.Commands.add("fillRegisterForm", (data: RegisterFormData) => {
   cy.fillPersonalDataSection(data);
   cy.fillPhoneSection(data);
@@ -126,10 +124,8 @@ Cypress.Commands.add("submitRegisterForm", () => {
   cy.contains("button", "Cadastrar").click();
 });
 
-// Pausa só para acompanhar a suíte rodando ao vivo (apresentação). Duração
-// controlada por um único valor em cypress.config.ts (expose.readingPauseMs).
 Cypress.Commands.add("readingPause", () => {
-  cy.wait(Number(Cypress.expose("readingPauseMs")) || 0);
+  cy.wait(Number(Cypress.expose("readingPauseMs")) || 1);
 });
 
 // RF0025 - login do cliente pela tela
@@ -147,8 +143,7 @@ Cypress.Commands.add("loginAsCustomer", (clientCode: string, password: string) =
   cy.wait("@loginRequest");
 });
 
-// Cria um cliente direto na API (arranjo de cenário) para testes que exigem
-// um cliente já existente antes de exercitar a tela (consultar/alterar/inativar)
+
 Cypress.Commands.add("seedCustomer", (overrides = {}) => {
   const timestamp = Date.now();
   const password = (overrides.password as string) ?? "Senha@123";
@@ -174,8 +169,7 @@ Cypress.Commands.add("seedCustomer", (overrides = {}) => {
     }));
 });
 
-// RN0021/RN0022 - cria um endereço direto na API (arranjo de cenário) para
-// testes que precisam de um endereço já existente antes de exercitar a tela
+
 Cypress.Commands.add("seedAddress", (customerId: number, overrides = {}) => {
   const payload = {
     identifierName: "Cobrança",
@@ -200,8 +194,7 @@ Cypress.Commands.add("seedAddress", (customerId: number, overrides = {}) => {
     }));
 });
 
-// RF0027 - cria um cartão de crédito direto na API (arranjo de cenário) para
-// testes que precisam de um cartão já existente antes de exercitar a tela
+
 Cypress.Commands.add("seedCreditCard", (customerId: number, overrides = {}) => {
   const payload = {
     cardNumber: "4111111111111111",
