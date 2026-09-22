@@ -27,8 +27,6 @@ function formatCep(zipCode?: string): string {
   return zipCode.replace(/\D/g, "").replace(/(\d{5})(\d{3})/, "$1-$2");
 }
 
-// Extrai ano/mês/dia diretamente da string ISO, sem passar por new Date(),
-// que interpreta datas sem horário como UTC e "recua" um dia em fusos negativos (ex: Brasil).
 function formatBirthDate(isoDate?: string): string {
   if (!isoDate) return "-";
   const [year, month, day] = isoDate.split("T")[0].split("-");
@@ -38,27 +36,27 @@ function formatBirthDate(isoDate?: string): string {
 function Account() {
   const navigate = useNavigate();
 
-  // ── dados do backend ───────────────────────────────────────────────
+  // dados do backend 
   const [customer, setCustomer] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [phones, setPhones] = useState<any[]>([]);
   const [deliveryAddresses, setDeliveryAddresses] = useState<Address[]>([]);
   const [creditCards, setCreditCards] = useState<CreditCard[]>([]);
 
-  // ── edição de dados pessoais ───────────────────────────────────────
+  //  edição de dados pessoais 
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<any>({});
   const [personalAttempted, setPersonalAttempted] = useState(false);
 
-  // ── inativação ─────────────────────────────────────────────────────
+  //  inativação
   const [showInactivateModal, setShowInactivateModal] = useState(false);
   const [isInactivated, setIsInactivated] = useState(false);
 
-  // ── modais genéricos (substituem alert()/confirm() nativos) ─────────
+  //modais genéricos
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
 
-  // ── alterar senha ──────────────────────────────────────────────────
+  //alterar senha 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordForm, setPasswordForm] = useState({
     newPassword: "",
@@ -67,7 +65,7 @@ function Account() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordAttempted, setPasswordAttempted] = useState(false);
 
-  // ── endereços ──────────────────────────────────────────────────────
+  // endereço
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [addressForm, setAddressForm] = useState({
@@ -77,7 +75,7 @@ function Account() {
   });
   const [addressAttempted, setAddressAttempted] = useState(false);
 
-  // ── cartões ────────────────────────────────────────────────────────
+  // cartões
   const [showCardModal, setShowCardModal] = useState(false);
   const [cardForm, setCardForm] = useState({
     cardNumber: "", holderName: "", brand: "",
@@ -85,7 +83,7 @@ function Account() {
   });
   const [cardAttempted, setCardAttempted] = useState(false);
 
-  // ── telefone ───────────────────────────────────────────────────────
+  //telefone
   const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [editingPhoneId, setEditingPhoneId] = useState<number | null>(null);
   const [phoneForm, setPhoneForm] = useState({
@@ -93,7 +91,7 @@ function Account() {
   });
   const [phoneAttempted, setPhoneAttempted] = useState(false);
 
-  // ── carregar dados do backend ──────────────────────────────────────
+  //carregar dados do backend 
   useEffect(() => {
     const stored = sessionStorage.getItem('customer');
     if (!stored) {
@@ -132,8 +130,7 @@ function Account() {
     loadData();
   }, [navigate]);
 
-  // ── handlers ───────────────────────────────────────────────────────
-
+  //handlers
   async function handleSaveEdit() {
     setPersonalAttempted(true);
     if (!editData.name || !editData.email) {
@@ -314,8 +311,6 @@ function Account() {
   }
 
   async function handleDeleteAddress(addressId: number) {
-    // RN0021/RN0022 - todo cliente deve manter ao menos um endereço de cobrança
-    // e ao menos um endereço de entrega cadastrado
     const addressToDelete = deliveryAddresses.find((a: any) => a.id === addressId);
     if (addressToDelete && (addressToDelete.identifierName === "Cobrança" || addressToDelete.identifierName === "Entrega")) {
       const sameTypeCount = deliveryAddresses.filter((a: any) => a.identifierName === addressToDelete.identifierName).length;
@@ -382,7 +377,7 @@ function Account() {
     );
   }
 
-  // ── guards ─────────────────────────────────────────────────────────
+  //guards
   if (loading) {
     return <div className={`${styles.accountPage} ${styles.loadingState}`}>Carregando...</div>;
   }
@@ -400,13 +395,11 @@ function Account() {
   }
 
   if (!customer) return null;
-
-  // RN0021/RN0022 - separa endereços por tipo (identificado pelo nome do endereço)
   const billingAddresses = deliveryAddresses.filter((a: any) => a.identifierName === "Cobrança");
   const deliveryOnlyAddresses = deliveryAddresses.filter((a: any) => a.identifierName === "Entrega");
   const otherAddresses = deliveryAddresses.filter((a: any) => a.identifierName !== "Cobrança" && a.identifierName !== "Entrega");
 
-  // ── render ─────────────────────────────────────────────────────────
+  
   return (
     <div className={styles.accountPage}>
       <div className={styles.pageHeader}>

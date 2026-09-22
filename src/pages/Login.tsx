@@ -19,7 +19,6 @@ function Login() {
     setError(null);
 
     if (userType === "Admin") {
-      // Admin ainda usa fluxo simples (sem backend por enquanto)
       if (!password) {
         setError("Preencha a senha.");
         return;
@@ -34,7 +33,7 @@ function Login() {
       return;
     }
 
-    // Remove eventuais caracteres não numéricos digitados
+  
     const cleanCode = clientCode.replace(/\D/g, '');
     if (!cleanCode) {
       setError("Código de cliente inválido. Ex: 41");

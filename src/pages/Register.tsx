@@ -38,7 +38,7 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // endereço de cobrança (RN0021)
+  // endereço de cobrança 
   const [billingAddress, setBillingAddress] = useState({
     identifierName: "Cobrança",
     residenceType: "",
@@ -54,7 +54,7 @@ function Register() {
     notes: "",
   });
 
-  // endereço de entrega (RN0022)
+  // endereço de entrega 
   const [sameAsBilling, setSameAsBilling] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState({
     identifierName: "Entrega",
@@ -86,7 +86,7 @@ function Register() {
     }
   }
 
-  // validação de senha forte (RNF0031)
+  // validação de senha forte
   function isStrongPassword(pwd: string): boolean {
     if (pwd.length < 8) return false;
     if (!/[A-Z]/.test(pwd)) return false;
@@ -108,9 +108,6 @@ function Register() {
     const [day, month, year] = personal.birthDate.split('/');
     const birthDateFormatted = `${year}-${month}-${day}`;
 
-    // Regra interna do sistema (não prevista no DRS) - idade mínima de 18 anos.
-    // Usa os componentes numéricos (não a string) para criar a data em horário local,
-    // evitando que new Date("AAAA-MM-DD") seja interpretado como UTC e "recue" um dia.
     const birthDate = new Date(Number(year), Number(month) - 1, Number(day));
     const today = new Date();
     const age = today.getFullYear() - birthDate.getFullYear();
@@ -123,13 +120,13 @@ function Register() {
       return;
     }
 
-    // RN0026 - telefone obrigatório
+    //telefone obrigatório
     if (!phone.type || !phone.areaCode || !phone.number) {
       setError("Preencha todos os campos do telefone.");
       return;
     }
 
-    // Remove caracteres da máscara para validar
+    // Remove caracteres da máscara
     const cleanPhone = phone.number.replace(/\D/g, '');
     const cleanDDD = phone.areaCode.replace(/\D/g, '');
     const cleanCpf = personal.cpf.replace(/\D/g, '');
@@ -149,19 +146,19 @@ function Register() {
       return;
     }
 
-    // RNF0031 - senha forte
+    //senha forte
     if (!isStrongPassword(password)) {
       setError("A senha deve ter no mínimo 8 caracteres, letras maiúsculas e minúsculas, e caracteres especiais.");
       return;
     }
 
-    // RNF0032 - confirmação de senha
+    //confirmação de senha
     if (password !== confirmPassword) {
       setError("As senhas não coincidem.");
       return;
     }
 
-    // RN0021/RN0023 - endereço de cobrança obrigatório
+    //endereço de cobrança obrigatório
     if (!billingAddress.residenceType || !billingAddress.streetType || !billingAddress.street ||
         !billingAddress.number || !billingAddress.neighborhood || !billingAddress.zipCode ||
         !billingAddress.city || !billingAddress.state || !billingAddress.country) {
@@ -182,7 +179,7 @@ function Register() {
       return;
     }
 
-    // RN0022 - endereço de entrega obrigatório
+    //endereço de entrega obrigatório
     if (!sameAsBilling) {
       if (!deliveryAddress.residenceType || !deliveryAddress.streetType || !deliveryAddress.street ||
           !deliveryAddress.number || !deliveryAddress.neighborhood || !deliveryAddress.zipCode ||
@@ -208,7 +205,7 @@ function Register() {
     setError(null);
 
     try {
-      // 1 — Cadastra o cliente (RF0021)
+      // 1 — Cadastra o cliente
       const customer = await createCustomer({
         name: personal.name,
         email: personal.email,
@@ -219,20 +216,20 @@ function Register() {
         confirmPassword,
       });
 
-      // 2 — Cadastra o telefone (RN0026)
+      // 2 — Cadastra o telefone
       await createPhone(customer.id, {
         type: phone.type,
         areaCode: cleanDDD,
         number: cleanPhone,
       });
 
-      // 3 — Cadastra o endereço de cobrança (RN0021)
+      // 3 — Cadastra o endereço de cobrança
       await createAddress(customer.id, {
         ...billingAddress,
         zipCode: billingAddress.zipCode.replace(/\D/g, ''),
       });
 
-      // 4 — Cadastra o endereço de entrega (RN0022)
+      // 4 — Cadastra o endereço de entrega
       if (!sameAsBilling) {
         await createAddress(customer.id, {
           ...deliveryAddress,
@@ -246,7 +243,7 @@ function Register() {
         });
       }
 
-      // 5 — Cadastra o cartão (se informado) (RF0027)
+      // 5 — Cadastra o cartão
       if (addCard && creditCard.cardNumber) {
         await createCreditCard(customer.id, creditCard);
       }
@@ -409,7 +406,7 @@ function Register() {
         </div>
       </div>
 
-      {/* ENDEREÇO DE COBRANÇA (RN0021) */}
+      {/* ENDEREÇO DE COBRANÇA*/}
       <h4 className={styles.sectionTitle}>Endereço de Cobrança</h4>
       <div className={styles.formGrid}>
         <div>
@@ -474,7 +471,7 @@ function Register() {
         <input className={`${styles.formInput} ${styles.formGridFull}`} placeholder="Observações (opcional)" value={billingAddress.notes} onChange={(e) => setBillingAddress({ ...billingAddress, notes: e.target.value })} />
       </div>
 
-      {/* ENDEREÇO DE ENTREGA (RN0022) */}
+      {/* ENDEREÇO DE ENTREGA */}
       <h4 className={styles.sectionTitle}>Endereço de Entrega</h4>
       <label className={styles.checkboxLabel}>
         <input type="checkbox" checked={sameAsBilling} onChange={(e) => handleSameAddress(e.target.checked)} />
