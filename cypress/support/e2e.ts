@@ -17,3 +17,18 @@
 
 /// <reference types="cypress" />
 import './commands'
+
+// Livros comprados nos testes: o estoque é reposto quando fica baixo, para que as vendas
+// aprovadas em execuções anteriores (baixa no estoque, RF0053) não esgotem os livros.
+// "Mulheres que Correm com os Lobos" (9) fica de fora: o teste da RN0031 usa o estoque original dele.
+const BOOKS_SOLD_IN_TESTS = [1, 2, 3, 4, 5, 11];
+
+before(() => {
+  cy.replenishStock(BOOKS_SOLD_IN_TESTS);
+});
+
+// Cada teste começa com os parâmetros padrão e sem itens bloqueados por clientes de testes anteriores
+afterEach(() => {
+  cy.clearSeededCarts();
+  cy.setSettings({ cartReservationSeconds: 1800, cartExpirationWarningSeconds: 300, paymentValidationDelaySeconds: 10 });
+});

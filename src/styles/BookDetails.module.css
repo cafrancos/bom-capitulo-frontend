@@ -1,141 +1,354 @@
 .detailsPage {
-  max-width: 800px;
+  --color-primary: #1b4965;
+  --color-primary-dark: #10303f;
+  --color-primary-soft: rgba(27, 73, 101, 0.1);
+  --color-text: #3e2a20;
+  --color-text-muted: #5a4436;
+  --color-cream: #f5efe0;
+  --color-border: #e6decb;
+  --color-danger: #c0240f;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 3px rgba(62, 42, 32, 0.08);
+  --shadow-md: 0 10px 28px rgba(62, 42, 32, 0.14);
+
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 24px;
-  font-family: Arial, sans-serif;
+  padding: 32px 24px 72px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--color-text);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+/* ── Topo: capa + compra ── */
+.hero {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 40px;
+  align-items: start;
+  margin-bottom: 32px;
+}
+
+.cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #1b4965 0%, #10303f 100%);
+  color: var(--color-cream);
+  box-shadow: var(--shadow-md);
+}
+
+.coverInitial {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 110px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.coverCategory {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: rgba(245, 239, 224, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.purchase {
+  display: flex;
+  flex-direction: column;
 }
 
 .detailsTitle {
-  font-size: 32px;
-  font-weight: bold;
-  color: #3E2A20;
-  margin: 20px 0 8px;
-}
-
-.detailsCard {
-  background-color: white;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 24px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-  margin-top: 16px;
-}
-
-.sectionTitle {
-  font-size: 18px;
-  font-weight: bold;
-  color: #1B4965;
-  margin: 20px 0 8px;
-  border-bottom: 2px solid #1B4965;
-  padding-bottom: 4px;
-}
-
-.infoGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.infoLabel {
-  font-size: 15px;
-  font-weight: 550;
-  color: #3E2A20;
-  margin: 0;
-}
-
-.infoValue {
-  font-size: 16px;
-  color: #3E2A20;
-  font-weight: 500;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text);
   margin: 0 0 8px;
+  letter-spacing: -0.01em;
 }
 
-.synopsis {
+.author {
   font-size: 16px;
-  color: #3E2A20;
-  font-weight: 500;
-  line-height: 1.6;
-  margin: 8px 0;
+  color: var(--color-text-muted);
+  margin: 0 0 20px;
 }
 
 .price {
-  font-size: 24px;
-  font-weight: bold;
-  color: #1B4965;
-  margin: 16px 0 8px;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0 0 4px;
 }
 
 .stockInfo {
   font-size: 13px;
-  color: #5A4436;
-  margin-bottom: 12px;
+  color: var(--color-text-muted);
+  margin: 0 0 24px;
 }
 
-.quantityRow {
+.outOfStock {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.buyRow {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 20px;
-  margin: 22px 0;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
-.quantitySelect {
-  padding: 8px 12px;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
-  font-size: 14px;
-  background-color: #F5EFE0;
-  color: #3E2A20;
-  outline: none;
-  
+.quantityControl {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background-color: #fff;
+  overflow: hidden;
+}
+
+.quantityButton {
+  width: 42px;
+  height: 44px;
+  border: none;
+  background-color: #fff;
+  color: var(--color-primary);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.quantityButton:hover:not(:disabled) {
+  background-color: var(--color-primary-soft);
+}
+
+.quantityButton:disabled {
+  color: var(--color-border);
+  cursor: not-allowed;
+}
+
+.quantityValue {
+  min-width: 36px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .addButton {
-  padding: 12px 32px;
-  background-color: #1B4965;
-  color: #F5EFE0;
+  flex: 1;
+  min-width: 200px;
+  padding: 13px 28px;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
   border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.addButton:hover {
-  background-color: #10303F;
+.addButton:hover:not(:disabled) {
+  background-color: var(--color-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(27, 73, 101, 0.25);
 }
 
-.confirmation {
+.addButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.highlights {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.highlight {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background-color: #fff;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* ── Seções ── */
+.card {
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  background-color: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.sectionTitle {
+  display: flex;
   align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0 0 16px;
 }
 
-.confirmation > div {
-  background-color: #1B4965;
-  color: #F5EFE0;
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-size: 14px;
+.sectionTitle::before {
+  content: "";
+  width: 4px;
+  height: 18px;
+  background-color: var(--color-primary);
+  border-radius: 999px;
 }
 
+.synopsis {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 24px;
+}
+
+.infoLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 4px;
+}
+
+.infoValue {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text);
+  margin: 0;
+}
+
+/* ── Não encontrado ── */
 .notFound {
+  padding: 56px 24px;
   text-align: center;
-  margin-top: 60px;
-  color: #3E2A20;
-  font-size: 20px;
+  background-color: #fff;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
-.headerRow {
+.notFoundTitle {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+/* ── Aviso de item adicionado ── */
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 20px 0 8px;
+  gap: 14px;
+  padding: 14px 18px;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(16, 48, 63, 0.35);
+  font-size: 14px;
+  animation: slideUp 0.2s ease;
 }
 
-.backArrow {
-  font-size: 32px;
-  color: #1B4965;
-  text-decoration: none;
+.toastError {
+  background-color: #c0240f;
+  box-shadow: 0 12px 32px rgba(192, 36, 15, 0.35);
+}
+
+.toastLink {
+  color: var(--color-cream);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .detailsPage {
+    padding: 24px 16px 56px;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .cover {
+    max-width: 220px;
+  }
+
+  .coverInitial {
+    font-size: 80px;
+  }
+
+  .detailsTitle {
+    font-size: 28px;
+  }
+
+  .infoGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toast {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+  }
 }

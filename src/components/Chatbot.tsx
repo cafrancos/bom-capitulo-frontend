@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { mockBooks } from "../mocks/books";
-import styles from "../styles/chatbot.module.css";
+import styles from "../styles/Chatbot.module.css";
 
 interface Message {
   text: string;

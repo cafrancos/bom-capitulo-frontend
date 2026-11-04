@@ -1,340 +1,388 @@
 .ordersPage {
+  --color-primary: #1b4965;
+  --color-primary-dark: #10303f;
+  --color-primary-soft: rgba(27, 73, 101, 0.1);
+  --color-text: #3e2a20;
+  --color-text-muted: #5a4436;
+  --color-cream: #f5efe0;
+  --color-cream-soft: #faf6ec;
+  --color-border: #e6decb;
+  --color-success: #2e7d32;
+  --color-danger: #c0240f;
+  --color-danger-soft: rgba(192, 36, 15, 0.08);
+  --color-warning: #e65100;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 3px rgba(62, 42, 32, 0.08);
+  --shadow-md: 0 6px 20px rgba(62, 42, 32, 0.1);
+
   max-width: 900px;
   margin: 0 auto;
-  padding: 24px;
-  font-family: Arial, sans-serif;
+  padding: 40px 24px 72px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--color-text);
 }
 
 .ordersTitle {
-  font-size: 40px;
-  font-weight: bold;
-  color: #3E2A20;
-  margin: 20px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 34px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
 }
 
-.orderCard {
-  background-color: white;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-}
-
-.orderHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.orderId {
-  font-size: 16px;
-  font-weight: 600;
-  color: #3E2A20;
-}
-
-.orderDate {
-  font-size: 13px;
-  font-weight: 550;
-  color: #3E2A20;
-}
-
-.statusBadge {
-  font-size: 12px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-weight: bold;
-  color: #F5EFE0;
-}
-
-.statusOpen {
-  background-color: #d4a017;
-}
-
-.statusProcessing {
-  background-color: #1B4965;
-}
-
-.statusPayment {
-  background-color: #2e7d32;
-}
-
-.statusTransit {
-  background-color: #0277bd;
-}
-
-.statusDelivered {
-  background-color: #388e3c;
-}
-
-.statusCancelled {
-  background-color: #c0240f;
-}
-
-.statusExchangeRequested {
-  background-color: #e65100;
-}
-
-.statusExchangeAccepted {
-  background-color: #ef6c00;
-}
-
-.statusExchangeDenied {
-  background-color: #c0240f;
-}
-
-.statusItemShipped {
-  background-color: #0277bd;
-}
-
-.statusItemReceived {
-  background-color: #1B4965;
-}
-
-.statusExchangeProcessed {
-  background-color: #388e3c;
-}
-
-.orderItems {
-  margin: 12px 0;
-  padding: 12px;
-  background-color: #F5EFE0;
-  border-radius: 6px;
-}
-
-.orderItem {
+.ordersSubtitle {
   font-size: 14px;
-  color: #3E2A20;
-  font-weight: 600;
-  margin: 4px 0;
-}
-
-.orderTotal {
-  font-size: 18px;
-  font-weight: bold;
-  color: #1B4965;
-  margin-top: 12px;
-  text-align: right;
-}
-
-.deliveryInfo {
-  font-size: 13px;
-  color: #3E2A20;
-  font-weight: 550;
-  margin-top: 8px;
-}
-
-.actionRow {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.actionButton {
-  padding: 8px 20px;
-  background-color: #1B4965;
-  color: #F5EFE0;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.actionButton:hover {
-  background-color: #10303F;
-}
-
-.cancelButton {
-  padding: 8px 20px;
-  background-color: #c0240f;
-  color: #F5EFE0;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.cancelButton:hover {
-  background-color: #9e1e0c;
-}
-
-.noOrders {
-  font-size: 14px;
-  color: #5A4436;
-  font-style: italic;
-}
-
-.modalOverlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal {
-  background-color: white;
-  padding: 30px;
-  border-radius: 10px;
-  border: 3px solid #1B4965;
-  width: 350px;
-  text-align: center;
-  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
-}
-
-.modal h3 {
-  margin-top: 0;
-  color: #1B4965;
-  font-size: 20px;
-}
-
-.modal p {
-  margin-bottom: 20px;
-  color: #3E2A20;
-}
-
-.modalButton {
-  padding: 10px 30px;
-  background-color: #1B4965;
-  color: #F5EFE0;
-  border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  margin: 6px;
-}
-
-.modalButtonCancel {
-  padding: 10px 30px;
-  background-color: transparent;
-  color: #1B4965;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  margin: 6px;
-}
-
-.modalButtonDanger {
-  padding: 10px 30px;
-  background-color: #c0240f;
-  color: #F5EFE0;
-  border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  margin: 6px;
-}
-
-.exchangeItemLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  background-color: #F5EFE0;
-  border-radius: 6px;
-  margin-bottom: 6px;
-  font-size: 13px;
-  color: #3E2A20;
-  cursor: pointer;
-  text-align: left;
-  accent-color: #3E2A20;
-}
-
-
-.exchangeItemLabel:has(input:checked) {
-  background-color: #3E2A20;
-  color: #F5EFE0;
-}
-
-.exchangeTextarea {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
-  font-size: 13px;
-  background-color: #F5EFE0;
-  color: #3E2A20;
-  font-weight: 500;
-  resize: vertical;
-  margin: 10px 0;
-  box-sizing: border-box;
-  outline: none;
-  font-family: Arial, sans-serif;
-}
-
-.exchangeInfo {
-  font-size: 13px;
-  color: #e65100;
-  font-weight: 500;
-  margin-top: 8px;
-  font-style: italic;
-}
-
-.sectionTitle {
-  font-size: 16px;
-  font-weight: bold;
-  color: #1B4965;
-  margin: 16px 0 8px;
-  border-bottom: 1px solid #1B4965;
-  padding-bottom: 4px;
+  color: var(--color-text-muted);
+  margin: 0 0 28px;
 }
 
 .backLink {
   display: inline-block;
-  margin: 12px 0;
-  color: #1B4965;
+  margin-bottom: 20px;
+  color: var(--color-primary);
   font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
-  font-weight: 500;
 }
 
 .backLink:hover {
   text-decoration: underline;
 }
 
-.quantityControl {
+/* ── Cards ── */
+.orderCard {
+  display: block;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  background-color: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+a.orderCard:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.orderHeader {
   display: flex;
+  justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 4px;
+  margin-bottom: 6px;
 }
 
-.quantityButton {
-  width: 28px;
-  height: 28px;
-  border: 1px solid #1B4965;
-  border-radius: 6px;
-  background-color: #F5EFE0;
-  color: #1B4965;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
+.orderId {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.orderDate {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.orderSummary {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
 }
 
-.quantityButton:hover {
-  background-color: #1B4965;
-  color: #F5EFE0;
+.orderItemsPreview {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin: 0;
 }
 
-.quantityValue {
-  font-size: 14px solid #F5EFE0;
-  font-weight: bold;
-  color: #F5EFE0;
-  min-width: 20px;
+.orderTotal {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.viewDetails {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+/* ── Status ── */
+.statusBadge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.statusOpen { background-color: #d4a017; }
+.statusProcessing { background-color: #1b4965; }
+.statusPayment { background-color: #2e7d32; }
+.statusTransit { background-color: #0277bd; }
+.statusDelivered { background-color: #388e3c; }
+.statusCancelled { background-color: #c0240f; }
+.statusExchangeRequested { background-color: #e65100; }
+.statusExchangeAccepted { background-color: #ef6c00; }
+.statusExchangeDenied { background-color: #c0240f; }
+.statusItemShipped { background-color: #0277bd; }
+.statusItemReceived { background-color: #1b4965; }
+.statusExchangeProcessed { background-color: #388e3c; }
+
+/* ── Detalhe ── */
+.sectionTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 22px 0 10px;
+}
+
+.itemRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+}
+
+.itemRow:last-child {
+  border-bottom: none;
+}
+
+.itemName {
+  font-weight: 600;
+}
+
+.itemMeta {
+  color: var(--color-text-muted);
+}
+
+.itemPrice {
+  font-weight: 700;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.infoText {
+  font-size: 14px;
+  color: var(--color-text);
+  margin: 4px 0;
+}
+
+.totals {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin: 0 0 8px;
+}
+
+.totalFinal {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 15px;
+  font-weight: 700;
+  margin: 8px 0 0;
+}
+
+.couponBox {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(46, 125, 50, 0.35);
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius-sm);
+  background-color: rgba(46, 125, 50, 0.08);
+  color: var(--color-success);
+  font-size: 14px;
+}
+
+.alertBox {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: 14px;
+}
+
+/* ── Trocas e devoluções ── */
+.exchangeCard {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-cream-soft);
+}
+
+.exchangeForm {
+  margin-top: 8px;
+}
+
+.exchangeInput {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  background-color: #fff;
+}
+
+textarea.exchangeInput {
+  display: block;
+  width: 100%;
+  min-height: 70px;
+  margin-top: 12px;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.exchangeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.primaryButton,
+.secondaryButton {
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primaryButton {
+  border: none;
+  background-color: var(--color-primary);
+  color: var(--color-cream);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background-color: var(--color-primary-dark);
+}
+
+.secondaryButton {
+  border: 1px solid var(--color-primary);
+  background-color: transparent;
+  color: var(--color-primary);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background-color: var(--color-primary-soft);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ── Notificações (RN0046) ── */
+.notificationBox {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid rgba(230, 81, 0, 0.35);
+  border-left: 4px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background-color: rgba(230, 81, 0, 0.06);
+}
+
+.notificationItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.linkButton {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ── Estados ── */
+.noOrders {
+  padding: 48px 24px;
   text-align: center;
+  background-color: #fff;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.noOrdersTitle {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.noOrdersText {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin: 0 0 20px;
+}
+
+.primaryLink {
+  display: inline-block;
+  padding: 11px 24px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary);
+  color: var(--color-cream);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.primaryLink:hover {
+  background-color: var(--color-primary-dark);
+}
+
+@media (max-width: 520px) {
+  .ordersPage {
+    padding: 28px 16px 56px;
+  }
+
+  .ordersTitle {
+    font-size: 28px;
+  }
+
+  .orderCard {
+    padding: 16px;
+  }
 }

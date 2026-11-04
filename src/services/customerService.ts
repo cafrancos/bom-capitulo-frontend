@@ -1,4 +1,5 @@
 import api from './api';
+import type { Customer } from '../types/customer/Customer';
 
 // Tipos
 export interface CreateCustomerData {
@@ -26,8 +27,8 @@ export const createCustomer = async (data: CreateCustomerData) => {
   return response.data;
 };
 
-//Listar clientes
-export const getCustomers = async () => {
+//Listar clientes ativos
+export const getCustomers = async (): Promise<Customer[]> => {
   const response = await api.get('/customers');
   return response.data;
 };

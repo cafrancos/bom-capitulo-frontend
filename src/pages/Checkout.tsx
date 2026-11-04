@@ -1,425 +1,779 @@
-
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { IMaskInput } from "react-imask";
 import { mockBooks } from "../mocks/books";
-import { mockCustomers } from "../mocks/customer";
-import { mockCoupons } from "../mocks/coupons";
 import { useCart } from "../hooks/useCart";
-import { useState } from "react";
-import type { Coupon } from "../types/order/Coupon";
-import type { Address } from "../types/customer/Address";
-import type { CreditCard } from "../types/customer/CreditCard";
-import styles from "../styles/checkout.module.css";
+import styles from "../styles/Checkout.module.css";
 import { calculatePrice } from "../services/priceService";
-import { useNavigate } from "react-router-dom";
+import { calculateFreight, isValidState, PRICE_PER_KG } from "../services/freightService";
+import { getAddresses, createAddress } from "../services/addressService";
+import { getCreditCards, createCreditCard } from "../services/creditCardService";
+import { getExchangeCoupons, getPromotionalCoupon, type ApiCoupon } from "../services/couponService";
+import { createOrder, apiErrorMessage } from "../services/orderService";
+import type { Address } from "../types/customer/Address";
+import type { PlacedOrder, PlacedOrderAddress } from "../types/order/PlacedOrder";
+
+// RN0025 - bandeiras registradas no sistema
+const ALLOWED_BRANDS = ["Visa", "Mastercard", "Elo", "American Express"];
+// RN0034 - valor mínimo por cartão
+const MIN_CARD_AMOUNT = 10;
+
+interface PaymentCard {
+  key: string;
+  creditCardId?: number;
+  brand: string;
+  lastFourDigits: string;
+  holderName: string;
+  isPreferred?: boolean;
+  isTemporary?: boolean;
+}
+
+const EMPTY_ADDRESS = {
+  residenceType: "", streetType: "", street: "", number: "", complement: "",
+  neighborhood: "", zipCode: "", city: "", state: "", country: "Brasil", notes: "",
+};
+
+const EMPTY_CARD = {
+  cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "",
+};
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function brl(value: number): string {
+  return `R$ ${value.toFixed(2).replace(".", ",")}`;
+}
+
+// Valor exibido no campo do cartão no formato brasileiro 
+function toInputAmount(value: number): string {
+  return value.toFixed(2).replace(".", ",");
+}
 
 
-
+function parseAmount(text: string): number {
+  const value = Number(text.replace(",", "."));
+  return Number.isFinite(value) ? value : 0;
+}
 
 function Checkout() {
-  const { items } = useCart();
-  const customer = mockCustomers[0];
-   const navigate = useNavigate();
+  const navigate = useNavigate();
+  const { items, removedItems, alerts, clearCart, refreshCart } = useCart();
 
-  // endereços
-  const [extraAddresses, setExtraAddresses] = useState<Address[]>([]);
-  const allAddresses = [customer.residentialAddress, ...customer.deliveryAddresses, ...extraAddresses];
-  const [selectedAddressId, setSelectedAddressId] = useState<number>(allAddresses[0].id);
-  const selectedAddress = allAddresses.find(a => a.id === selectedAddressId);
+  const [customerId, setCustomerId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // formulário de novo endereço
-  const [showNewAddress, setShowNewAddress] = useState(false);
-  const [newAddress, setNewAddress] = useState({
-    identifierName: "", residenceType: "", streetType: "", street: "",
-    number: "", complement: "", neighborhood: "", city: "",
-    state: "", country: "Brasil", zipCode: "", notes: "",
-  });
-  const [saveToProfile, setSaveToProfile] = useState(false);
+  //endereços de entrega
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [tempAddress, setTempAddress] = useState<PlacedOrderAddress | null>(null);
+  const [selectedAddressKey, setSelectedAddressKey] = useState<string>("");
+  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
+  const [saveAddressToProfile, setSaveAddressToProfile] = useState(false);
+  const [addressAttempted, setAddressAttempted] = useState(false);
+  const [addressError, setAddressError] = useState<string | null>(null);
 
-  // cartões
-  const [extraCards, setExtraCards] = useState<CreditCard[]>([]);
-  const allCards = [...customer.creditCards, ...extraCards];
+  //cartões
+  const [savedCards, setSavedCards] = useState<PaymentCard[]>([]);
+  const [tempCards, setTempCards] = useState<PaymentCard[]>([]);
+  const [cardAmounts, setCardAmounts] = useState<Record<string, string>>({});
+  const [showCardModal, setShowCardModal] = useState(false);
+  const [cardForm, setCardForm] = useState(EMPTY_CARD);
+  const [saveCardToProfile, setSaveCardToProfile] = useState(false);
+  const [cardAttempted, setCardAttempted] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
 
-  // formulário de novo cartão
-  const [showNewCard, setShowNewCard] = useState(false);
-  const [newCard, setNewCard] = useState({
-    cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "",
-  });
-
-  // cupons
-  const [couponCode, setCouponCode] = useState("");
-  const [appliedCoupons, setAppliedCoupons] = useState<Coupon[]>([]);
+  //cupons
+  const [exchangeCoupons, setExchangeCoupons] = useState<ApiCoupon[]>([]);
+  const [selectedExchange, setSelectedExchange] = useState<ApiCoupon[]>([]);
+  const [promoCoupon, setPromoCoupon] = useState<ApiCoupon | null>(null);
+  const [promoCode, setPromoCode] = useState("");
   const [couponError, setCouponError] = useState<string | null>(null);
-  const [generatedCoupon, setGeneratedCoupon] = useState<{ code: string; value: number } | null>(null);
 
-  // pagamento com cartão
-  const [cardPayments, setCardPayments] = useState<Record<number, number>>({});
+  // finalização
+  const [submitting, setSubmitting] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+  const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
 
-  // cálculos de valor
-  const subtotal = items.reduce((sum, item) => sum + calculatePrice(item.bookId) * item.quantity, 0);
-  const frete = 20;
-  const couponDiscount = appliedCoupons.reduce((sum, coupon) => sum + coupon.couponValue, 0);
-  const totalWithFrete = subtotal + frete;
-  const totalAfterCoupons = totalWithFrete - couponDiscount > 0 ? totalWithFrete - couponDiscount : 0;
-  const totalCardPayments = Object.values(cardPayments).reduce((sum, val) => sum + val, 0);
-  const remaining = totalAfterCoupons - totalCardPayments;
-
-  // salvar novo endereço
-  function handleSaveAddress() {
-    if (!newAddress.street || !newAddress.number || !newAddress.city || !newAddress.zipCode) {
-      alert("Preencha os campos obrigatórios do endereço.");
+  // carregar dados do cliente logado
+  useEffect(() => {
+    const stored = sessionStorage.getItem("customer");
+    if (!stored) {
+      navigate("/");
       return;
     }
+    const logged = JSON.parse(stored);
 
-    const addressToAdd: Address = {
-      id: Date.now(),
-      identifierName: newAddress.identifierName || "Novo endereço",
-      residenceType: newAddress.residenceType,
-      streetType: newAddress.streetType,
-      street: newAddress.street,
-      number: newAddress.number,
-      complement: newAddress.complement || undefined,
-      neighborhood: newAddress.neighborhood,
-      city: newAddress.city,
-      state: newAddress.state,
-      country: newAddress.country,
-      zipCode: newAddress.zipCode,
-      notes: newAddress.notes || undefined,
-    };
+    async function loadData() {
+      try {
+        const [addressData, cardData, couponData] = await Promise.all([
+          getAddresses(logged.id),
+          getCreditCards(logged.id),
+          getExchangeCoupons(logged.id),
+          // RN0032 - revalida o estoque dos itens do carrinho antes da finalização
+          refreshCart(),
+        ]);
+        setCustomerId(logged.id);
+        setAddresses(addressData);
+        setSavedCards(cardData.map(toPaymentCard));
+        setExchangeCoupons(couponData);
 
-    setExtraAddresses([...extraAddresses, addressToAdd]);
-    setSelectedAddressId(addressToAdd.id);
-    setShowNewAddress(false);
-    setNewAddress({
-      identifierName: "", residenceType: "", streetType: "", street: "",
-      number: "", complement: "", neighborhood: "", city: "",
-      state: "", country: "Brasil", zipCode: "", notes: "",
-    });
-
-    if (saveToProfile) {
-      alert("Endereço salvo no perfil do cliente.");
-    }
-    setSaveToProfile(false);
-  }
-
-  // salvar novo cartão
-  function handleSaveCard() {
-    if (!newCard.cardNumber || !newCard.holderName || !newCard.brand || !newCard.expirationMonth || !newCard.expirationYear || !newCard.cvv) {
-      alert("Preencha todos os campos do cartão.");
-      return;
-    }
-
-    const allowedBrands = ["Visa", "Mastercard", "Elo", "American Express"];
-    if (!allowedBrands.includes(newCard.brand)) {
-      alert("Bandeira não permitida. Aceitas: " + allowedBrands.join(", "));
-      return;
-    }
-
-    const cardToAdd: CreditCard = {
-      id: Date.now(),
-      token: "tok_" + Date.now(),
-      lastFourDigits: newCard.cardNumber.slice(-4),
-      brand: newCard.brand,
-      holderName: newCard.holderName,
-      expirationMonth: newCard.expirationMonth,
-      expirationYear: newCard.expirationYear,
-      isPreferred: false,
-      billingAddressId: selectedAddressId,
-      cvv: Number(newCard.cvv),
-    };
-
-    setExtraCards([...extraCards, cardToAdd]);
-
-    if (saveToProfile) {
-      alert("Cartão salvo no perfil do cliente.");
-    }
-
-    setSaveToProfile(false);
-    setShowNewCard(false);
-    setNewCard({ cardNumber: "", holderName: "", brand: "", expirationMonth: "", expirationYear: "", cvv: "" });
-  }
-
-  // aplicar cupom promocional por código
-  function handleApplyCoupon() {
-    const foundCoupon = mockCoupons.find(c => c.couponCode === couponCode);
-
-
-    if (!foundCoupon) {
-      setCouponError("Cupom não encontrado.");
-      setTimeout(() => setCouponError(null), 3000);
-      return;
-    }
-
-    if (foundCoupon.isUsed) {
-      setCouponError("Este cupom já foi utilizado.");
-      setTimeout(() => setCouponError(null), 3000);
-      return;
-    }
-
-    if (appliedCoupons.some(c => c.id === foundCoupon.id)) {
-      setCouponError("Cupom já aplicado nesta compra.");
-      setTimeout(() => setCouponError(null), 3000);
-      return;
-    }
-
-    if (foundCoupon.type === "PROMOTIONAL") {
-      const promoCount = appliedCoupons.filter(c => c.type === "PROMOTIONAL").length;
-      if (promoCount >= 1) {
-        setCouponError("Apenas um cupom promocional pode ser utilizado por compra.");
-        setTimeout(() => setCouponError(null), 3000);
-        return;
+        const firstDelivery = deliveryOptions(addressData)[0];
+        if (firstDelivery) setSelectedAddressKey(`saved-${firstDelivery.id}`);
+      } catch {
+        navigate("/");
+      } finally {
+        setLoading(false);
       }
     }
+    loadData();
+  }, [navigate, refreshCart]);
 
-    if (foundCoupon.type === "EXCHANGE") {
-      const exchangeCount = appliedCoupons.filter(c => c.type === "EXCHANGE").length;
-      if (exchangeCount >= 2) {
-        setCouponError("Máximo de 2 cupons de troca por pedido.");
-        setTimeout(() => setCouponError(null), 3000);
-        return;
-      }
+  // ── valores ────────────────────────────────────────────────────────
+  const deliveryAddresses = deliveryOptions(addresses);
+  const selectedAddress: PlacedOrderAddress | null = selectedAddressKey === "temp"
+    ? tempAddress
+    : deliveryAddresses.find(a => `saved-${a.id}` === selectedAddressKey) ?? null;
+
+  const subtotal = round(items.reduce((sum, item) => sum + calculatePrice(item.bookId) * item.quantity, 0));
+  //frete pelos itens e pelo endereço
+  const freightQuote = selectedAddress ? calculateFreight(items, selectedAddress.state) : null;
+  const freight = freightQuote?.value ?? 0;
+  const total = round(subtotal + freight);
+
+  const appliedCoupons = promoCoupon ? [...selectedExchange, promoCoupon] : selectedExchange;
+  const couponTotal = round(appliedCoupons.reduce((sum, coupon) => sum + coupon.value, 0));
+  const couponApplied = Math.min(couponTotal, total);
+  const toPayWithCards = round(total - couponApplied);
+
+  const allCards = [...savedCards, ...tempCards];
+  const selectedCardKeys = Object.keys(cardAmounts);
+  const cardTotal = round(selectedCardKeys.reduce((sum, key) => sum + parseAmount(cardAmounts[key]), 0));
+  const remaining = round(toPayWithCards - cardTotal);
+
+  // ── cupons ─────────────────────────────────────────────────────────
+  function showCouponError(message: string) {
+    setCouponError(message);
+    setTimeout(() => setCouponError(null), 4000);
+  }
+
+  function handleToggleExchange(coupon: ApiCoupon) {
+    if (selectedExchange.some(c => c.id === coupon.id)) {
+      setSelectedExchange(selectedExchange.filter(c => c.id !== coupon.id));
+      return;
     }
-
-    setAppliedCoupons([...appliedCoupons, foundCoupon]);
-    setCouponCode("");
-    setCouponError(null);
-  }
-
-  // toggle cupom de troca via checkbox
-  function handleToggleExchangeCoupon(coupon: Coupon) {
-    const isApplied = appliedCoupons.some(c => c.id === coupon.id);
-
-    if (isApplied) {
-      setAppliedCoupons(appliedCoupons.filter(c => c.id !== coupon.id));
-      setGeneratedCoupon(null);
-    } else {
-      const exchangeCount = appliedCoupons.filter(c => c.type === "EXCHANGE").length;
-      if (exchangeCount >= 2) {
-        setCouponError("Máximo de 2 cupons de troca por pedido.");
-        setTimeout(() => setCouponError(null), 3000);
-        return;
-      }
-      setAppliedCoupons([...appliedCoupons, coupon]);
-    }
-  }
-
-  // cartão toggle
-  function handleToggleCard(cardId: number) {
-    const newPayments = { ...cardPayments };
-    if (newPayments[cardId] !== undefined) {
-      delete newPayments[cardId];
-    } else {
-      newPayments[cardId] = 0;
-    }
-    setCardPayments(newPayments);
-  }
-
-  function handleCardAmountChange(cardId: number, amount: number) {
-    setCardPayments({ ...cardPayments, [cardId]: amount });
-  }
-
-  // finalizar pedido com RN0036
-  function handleFinishOrder() {
-    const selectedCards = Object.keys(cardPayments);
    
+    if (couponTotal >= total) {
+      showCouponError("Os cupons selecionados já cobrem o valor da compra.");
+      return;
+    }
+    setSelectedExchange([...selectedExchange, coupon]);
+  }
 
-    // RN0036: verifica se cupons excedem o valor da compra
-    if (couponDiscount > totalWithFrete) {
-      const difference = couponDiscount - totalWithFrete;
-      const newCouponCode = "TROCA-" + Date.now().toString().slice(-6);
-      setGeneratedCoupon({ code: newCouponCode, value: difference });
-      alert(`Pedido finalizado! Um cupom de troca no valor de R$${difference.toFixed(2)} foi gerado: ${newCouponCode}`);
-      navigate("/meus-pedidos");
+  async function handleApplyPromo() {
+    const code = promoCode.trim();
+    if (!code) return;
+    //apenas um cupom promocional por compra
+    if (promoCoupon) {
+      showCouponError("Apenas um cupom promocional pode ser utilizado por compra.");
+      return;
+    }
+    if (couponTotal >= total) {
+      showCouponError("Os cupons selecionados já cobrem o valor da compra.");
+      return;
+    }
+    try {
+      const coupon = await getPromotionalCoupon(code);
+      setPromoCoupon(coupon);
+      setPromoCode("");
+    } catch (err) {
+      showCouponError(apiErrorMessage(err, "Cupom promocional inválido."));
+    }
+  }
+
+  //cartões 
+  function handleToggleCard(key: string) {
+    if (cardAmounts[key] !== undefined) {
+      const next = { ...cardAmounts };
+      delete next[key];
+      setCardAmounts(next);
+    } else {
+      //sugere o valor que falta pagar
+      const suggestion = remaining > 0 ? toInputAmount(remaining) : "";
+      setCardAmounts({ ...cardAmounts, [key]: suggestion });
+    }
+  }
+
+  function handleFillRemaining(key: string) {
+    const current = parseAmount(cardAmounts[key] ?? "");
+    setCardAmounts({ ...cardAmounts, [key]: toInputAmount(round(current + remaining)) });
+  }
+
+  function openCardModal() {
+    setCardForm(EMPTY_CARD);
+    setSaveCardToProfile(false);
+    setCardAttempted(false);
+    setCardError(null);
+    setShowCardModal(true);
+  }
+
+  async function handleSaveCard() {
+    setCardAttempted(true);
+    setCardError(null);
+    
+    if (!cardForm.cardNumber || !cardForm.holderName || !cardForm.brand ||
+        !cardForm.expirationMonth || !cardForm.expirationYear || !cardForm.cvv) {
+      setCardError("Preencha todos os campos do cartão.");
+      return;
+    }
+    if (cardForm.cardNumber.length !== 16) {
+      setCardError("O número do cartão deve ter 16 dígitos.");
+      return;
+    }
+   
+    if (!ALLOWED_BRANDS.includes(cardForm.brand)) {
+      setCardError(`Bandeira não permitida. Aceitas: ${ALLOWED_BRANDS.join(", ")}`);
+      return;
+    }
+    const month = Number(cardForm.expirationMonth);
+    if (month < 1 || month > 12) {
+      setCardError("Mês de validade inválido.");
+      return;
+    }
+    if (cardForm.cvv.length < 3) {
+      setCardError("O código de segurança deve ter 3 ou 4 dígitos.");
       return;
     }
 
-    if (totalAfterCoupons > 0) {
-      if (selectedCards.length === 0) {
-        alert("Selecione pelo menos um cartão para pagamento.");
+    let key: string;
+    if (saveCardToProfile && customerId) {
+      try {
+        const created = await createCreditCard(customerId, cardForm);
+        setSavedCards([...savedCards, toPaymentCard(created)]);
+        key = `saved-${created.id}`;
+      } catch (err) {
+        setCardError(apiErrorMessage(err, "Erro ao salvar o cartão."));
         return;
       }
-
-      if (remaining > 0.01) {
-        alert(`Falta R$${remaining.toFixed(2)} para completar o pagamento.`);
-        return;
-      }
-
-      for (const cardId of selectedCards) {
-        const amount = cardPayments[Number(cardId)];
-        if (amount > 0 && amount < 10 && couponDiscount === 0) {
-          alert("Pagamento mínimo por cartão é R$10,00 (exceto quando combinado com cupons).");
-          return;
-        }
-      }
+    } else {
+      key = `temp-${tempCards.length + 1}`;
+      setTempCards([...tempCards, {
+        key,
+        brand: cardForm.brand,
+        lastFourDigits: cardForm.cardNumber.slice(-4),
+        holderName: cardForm.holderName,
+        isTemporary: true,
+      }]);
     }
-
-    alert("Pedido finalizado com sucesso!");
-    navigate("/meus-pedidos");
+    setCardAmounts({ ...cardAmounts, [key]: remaining > 0 ? toInputAmount(remaining) : "" });
+    setShowCardModal(false);
   }
 
-  return (
-    <div className={styles.checkout}>
-      <h3 className={styles.checkoutTitle}>Checkout</h3>
+  //endereço
+  function openAddressModal() {
+    setAddressForm(EMPTY_ADDRESS);
+    setSaveAddressToProfile(false);
+    setAddressAttempted(false);
+    setAddressError(null);
+    setShowAddressModal(true);
+  }
 
-      {/* ENDEREÇO DE ENTREGA */}
-      <h4 className={styles.sectionTitle}>Endereço de entrega</h4>
-      <div className={styles.addressList}>
-        {allAddresses.map(address => (
-          <label key={address.id} className={styles.addressLabel}>
-            <input type="radio" name="address" checked={selectedAddressId === address.id} onChange={() => setSelectedAddressId(address.id)} />
-            {address.identifierName} - {address.streetType} {address.street}, {address.number}
-          </label>
-        ))}
-      </div>
-      <button className={styles.actionButton} onClick={() => setShowNewAddress(true)}>Novo endereço</button>
+  async function handleSaveAddress() {
+    setAddressAttempted(true);
+    setAddressError(null);
+    
+    const { residenceType, streetType, street, number, neighborhood, zipCode, city, state, country } = addressForm;
+    if (!residenceType || !streetType || !street || !number || !neighborhood || !zipCode || !city || !state || !country) {
+      setAddressError("Preencha todos os campos obrigatórios do endereço.");
+      return;
+    }
+    if (zipCode.replace(/\D/g, "").length !== 8) {
+      setAddressError("CEP inválido.");
+      return;
+    }
+    if (!isValidState(state)) {
+      setAddressError("Estado inválido. Use a sigla, ex: SP, RJ, MG.");
+      return;
+    }
 
-      {showNewAddress && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modal}>
-            <h3>Novo endereço</h3>
-            <input className={styles.modalInput} placeholder="Nome (ex: Casa, Trabalho)" value={newAddress.identifierName} onChange={(e) => setNewAddress({ ...newAddress, identifierName: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Tipo de residência" value={newAddress.residenceType} onChange={(e) => setNewAddress({ ...newAddress, residenceType: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Tipo logradouro (Rua, Av...)" value={newAddress.streetType} onChange={(e) => setNewAddress({ ...newAddress, streetType: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Logradouro" value={newAddress.street} onChange={(e) => setNewAddress({ ...newAddress, street: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Número" value={newAddress.number} onChange={(e) => setNewAddress({ ...newAddress, number: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Complemento" value={newAddress.complement} onChange={(e) => setNewAddress({ ...newAddress, complement: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Bairro" value={newAddress.neighborhood} onChange={(e) => setNewAddress({ ...newAddress, neighborhood: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Cidade" value={newAddress.city} onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Estado" value={newAddress.state} onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })} />
-            <input className={styles.modalInput} placeholder="País" value={newAddress.country} onChange={(e) => setNewAddress({ ...newAddress, country: e.target.value })} />
-            <input className={styles.modalInput} placeholder="CEP" value={newAddress.zipCode} onChange={(e) => setNewAddress({ ...newAddress, zipCode: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Observações" value={newAddress.notes} onChange={(e) => setNewAddress({ ...newAddress, notes: e.target.value })} />
-            <label className={styles.modalCheckbox}>
-              <input type="checkbox" checked={saveToProfile} onChange={() => setSaveToProfile(!saveToProfile)} />
-              Salvar no meu perfil
-            </label>
-            <button className={styles.modalButton} onClick={handleSaveAddress}>Salvar</button>
-            <button className={styles.modalButtonCancel} onClick={() => setShowNewAddress(false)}>Cancelar</button>
-          </div>
-        </div>
-      )}
+    const payload = {
+      ...addressForm,
+      identifierName: "Entrega",
+      state: state.trim().toUpperCase(),
+      zipCode: zipCode.replace(/\D/g, ""),
+    };
 
-      {/* RESUMO DO PEDIDO */}
-      <h4 className={styles.sectionTitle}>Resumo do pedido</h4>
-      {items.map(item => {
-        const book = mockBooks.find(b => b.id === item.bookId);
-        if (!book) return null;
-        return (
-          <div key={item.bookId} className={styles.orderItem}>
-            <p>{book.title} - Qtd: {item.quantity} - Subtotal: R${(calculatePrice(item.bookId) * item.quantity).toFixed(2)}</p>
-          </div>
-        );
-      })}
+    if (saveAddressToProfile && customerId) {
+      try {
+        const created = await createAddress(customerId, payload);
+        setAddresses([...addresses, created]);
+        setSelectedAddressKey(`saved-${created.id}`);
+      } catch (err) {
+        setAddressError(apiErrorMessage(err, "Erro ao salvar o endereço."));
+        return;
+      }
+    } else {
+      setTempAddress(payload);
+      setSelectedAddressKey("temp");
+    }
+    setShowAddressModal(false);
+  }
 
-      {selectedAddress && (
-        <div className={styles.deliveryInfo}>
-          Entregar em: {selectedAddress.streetType} {selectedAddress.street}, {selectedAddress.number} - {selectedAddress.city}
-        </div>
-      )}
+  // finalizar compra
+  async function handleFinish() {
+    setFinishError(null);
 
-      {/* CUPONS DE TROCA (CHECKBOX) */}
-      <h4 className={styles.sectionTitle}>Cupons de Troca</h4>
-      {(() => {
-        const customerExchangeCoupons = mockCoupons.filter(
-          c => c.customerId === customer.id && c.type === "EXCHANGE" && !c.isUsed
-        );
-        if (customerExchangeCoupons.length === 0) {
-          return <p style={{ fontSize: "13px", color: "#5A4436", fontStyle: "italic" }}>Nenhum cupom de troca disponível.</p>;
-        }
-        return customerExchangeCoupons.map(coupon => (
-          <label key={coupon.id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "10px 14px", backgroundColor: "white", border: "1px solid #ddd", borderRadius: "6px", marginBottom: "8px", cursor: "pointer", fontSize: "14px", color: "#3E2A20" }}>
-            <input
-              type="checkbox"
-              checked={appliedCoupons.some(c => c.id === coupon.id)}
-              onChange={() => handleToggleExchangeCoupon(coupon)}
-            />
-            {coupon.couponCode} — R${coupon.couponValue.toFixed(2)}
-          </label>
-        ));
-      })()}
+    if (!selectedAddress) {
+      setFinishError("Selecione um endereço de entrega.");
+      return;
+    }
+    if (!freightQuote) {
+      setFinishError("Não foi possível calcular o frete: o estado do endereço é inválido.");
+      return;
+    }
+    if (toPayWithCards > 0 && selectedCardKeys.length === 0) {
+      setFinishError(`Selecione ao menos um cartão para pagar ${brl(toPayWithCards)}.`);
+      return;
+    }
+    if (selectedCardKeys.some(key => parseAmount(cardAmounts[key]) <= 0)) {
+      setFinishError("Informe o valor de cada cartão selecionado.");
+      return;
+    }
+    if (remaining > 0.009) {
+      setFinishError(`Ainda faltam ${brl(remaining)} para completar o pagamento.`);
+      return;
+    }
+    if (remaining < -0.009) {
+      setFinishError(`O valor nos cartões ultrapassa o total em ${brl(-remaining)}.`);
+      return;
+    }
+    // RN0035 - com cupons, restante abaixo de R$ 10,00 é pago em um único cartão
+    const smallRemainderWithCoupons = appliedCoupons.length > 0 && toPayWithCards < MIN_CARD_AMOUNT;
+    if (smallRemainderWithCoupons && selectedCardKeys.length > 1) {
+      setFinishError(`Com cupons, o restante abaixo de ${brl(MIN_CARD_AMOUNT)} deve ser pago em um único cartão.`);
+      return;
+    }
+    // RN0034 - nos demais casos, mínimo de R$ 10,00 por cartão
+    if (!smallRemainderWithCoupons && selectedCardKeys.some(key => parseAmount(cardAmounts[key]) < MIN_CARD_AMOUNT)) {
+      setFinishError(`O valor mínimo por cartão é ${brl(MIN_CARD_AMOUNT)}.`);
+      return;
+    }
+    if (!customerId) return;
 
-      {/* CUPOM PROMOCIONAL (INPUT) */}
-      <h4 className={styles.sectionTitle}>Cupom Promocional</h4>
-      <div className={styles.couponRow}>
-        <input className={styles.couponInput} type="text" placeholder="Digite o código do cupom promocional" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} />
-        <button className={styles.actionButton} onClick={handleApplyCoupon}>Aplicar</button>
-      </div>
-      {couponError && <p className={styles.couponError}>{couponError}</p>}
+    setSubmitting(true);
+    try {
+      const order = await createOrder(customerId, {
+        items: items.map(item => ({
+          bookId: item.bookId,
+          title: mockBooks.find(b => b.id === item.bookId)?.title ?? `Livro ${item.bookId}`,
+          unitPrice: round(calculatePrice(item.bookId)),
+          quantity: item.quantity,
+        })),
+        freight,
+        deliveryAddress: toAddressSnapshot(selectedAddress),
+        cardPayments: selectedCardKeys.map(key => {
+          const card = allCards.find(c => c.key === key)!;
+          return {
+            creditCardId: card.creditCardId,
+            brand: card.brand,
+            lastFourDigits: card.lastFourDigits,
+            amount: round(parseAmount(cardAmounts[key])),
+          };
+        }),
+        couponCodes: appliedCoupons.map(coupon => coupon.code),
+      });
+      clearCart();
+      setPlacedOrder(order);
+    } catch (err) {
+      setFinishError(apiErrorMessage(err, "Erro ao finalizar o pedido. Tente novamente."));
+      // RN0032 - o estoque pode ter mudado: atualiza o carrinho com os avisos
+      refreshCart();
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
-      {appliedCoupons.length > 0 && (
-        <div>
-          <p style={{ fontWeight: "bold", color: "#1B4965", marginTop: "12px" }}>Cupons aplicados:</p>
-          {appliedCoupons.map(coupon => (
-            <p key={coupon.id} className={styles.couponApplied}>
-              {coupon.couponCode} ({coupon.type === "PROMOTIONAL" ? "Promocional" : "Troca"}) — R${coupon.couponValue.toFixed(2)}
-            </p>
-          ))}
-        </div>
-      )}
-
-      {generatedCoupon && (
-        <div style={{ padding: "12px", backgroundColor: "#388e3c", color: "#F5EFE0", borderRadius: "6px", marginTop: "12px", textAlign: "center" }}>
-          <p style={{ margin: "0", fontWeight: "bold" }}>Cupom de troca gerado!</p>
-          <p style={{ margin: "4px 0 0" }}>Código: {generatedCoupon.code} — Valor: R${generatedCoupon.value.toFixed(2)}</p>
-        </div>
-      )}
-
-      {/* PAGAMENTO COM CARTÃO */}
-      <h4 className={styles.sectionTitle}>Pagamento com cartão</h4>
-      {allCards.length === 0 && <p>Nenhum cartão cadastrado.</p>}
-      {allCards.map(card => (
-        <div key={card.id} className={styles.cardItem}>
-          <label>
-            <input type="checkbox" checked={cardPayments[card.id] !== undefined} onChange={() => handleToggleCard(card.id)} />
-            {card.brand} **** {card.lastFourDigits} - {card.holderName}
-            {card.isPreferred && <span className={styles.preferred}>Preferencial</span>}
-          </label>
-          {cardPayments[card.id] !== undefined && (
-            <input className={styles.cardAmountInput} type="number" min={0} step={0.01} placeholder="Valor" value={cardPayments[card.id]} onChange={(e) => handleCardAmountChange(card.id, Number(e.target.value))} />
+  
+  if (placedOrder) {
+    return (
+      <div className={styles.checkoutPage}>
+        <div className={styles.centerCard}>
+          <div className={styles.successIcon}>✓</div>
+          <h1 className={styles.centerTitle}>Pedido #{placedOrder.id} realizado!</h1>
+          <p className={styles.centerText}>Total pago: {brl(placedOrder.total)}</p>
+          <span className={styles.statusBadge}>Em Processamento</span>
+          {placedOrder.generatedCoupon && (
+            <div className={styles.couponBox}>
+              Seus cupons superaram o valor da compra. Geramos um cupom de troca com a diferença:{" "}
+              <strong>{placedOrder.generatedCoupon.code}</strong> — {brl(placedOrder.generatedCoupon.value)}
+            </div>
           )}
+          <div className={styles.centerActions}>
+            <Link to="/meus-pedidos" className={styles.linkAction}>Ver meus pedidos</Link>
+            <Link to="/catalog" className={styles.linkGhost}>Continuar comprando</Link>
+          </div>
         </div>
-      ))}
-      <button className={styles.actionButton} onClick={() => setShowNewCard(true)}>Novo cartão</button>
+      </div>
+    );
+  }
 
-      {showNewCard && (
+  if (loading) {
+    return <div className={styles.checkoutPage}><p className={styles.noData}>Carregando...</p></div>;
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className={styles.checkoutPage}>
+        <div className={styles.centerCard}>
+          <h1 className={styles.centerTitle}>Seu carrinho está vazio</h1>
+          <p className={styles.centerText}>Adicione livros ao carrinho para finalizar uma compra.</p>
+          <div className={styles.centerActions}>
+            <Link to="/catalog" className={styles.linkAction}>Ver catálogo</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── render ─────────────────────────────────────────────────────────
+  return (
+    <div className={styles.checkoutPage}>
+      <h1 className={styles.checkoutTitle}>Finalizar compra</h1>
+      <p className={styles.checkoutSubtitle}>Confira os itens, escolha a entrega e a forma de pagamento</p>
+
+      {/* RN0032 - itens ajustados ou retirados porque o estoque mudou */}
+      {alerts.map(alert => <p key={alert} className={styles.errorMessage} role="alert">{alert}</p>)}
+      {/* RNF0042 - itens retirados por expiração do bloqueio impedem a compra */}
+      {removedItems.length > 0 && (
+        <p className={styles.errorMessage} role="alert">
+          O prazo de reserva de alguns itens terminou. <Link to="/carrinho">Volte ao carrinho</Link> para adicioná-los novamente.
+        </p>
+      )}
+
+      <div className={styles.layout}>
+        <div className={styles.steps}>
+
+          {/* 1. ITENS */}
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <h2 className={styles.stepTitle}><span className={styles.stepNumber}>1</span>Itens do pedido</h2>
+              <Link to="/carrinho" className={styles.linkButton}>Editar carrinho</Link>
+            </div>
+            {items.map(item => {
+              const book = mockBooks.find(b => b.id === item.bookId);
+              if (!book) return null;
+              return (
+                <div key={item.bookId} className={styles.itemRow}>
+                  <span><span className={styles.itemName}>{book.title}</span> <span className={styles.itemQty}>× {item.quantity}</span></span>
+                  <span className={styles.itemPrice}>{brl(calculatePrice(item.bookId) * item.quantity)}</span>
+                </div>
+              );
+            })}
+          </section>
+
+          {/* 2. ENDEREÇO DE ENTREGA */}
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <h2 className={styles.stepTitle}><span className={styles.stepNumber}>2</span>Endereço de entrega</h2>
+              <button className={styles.ghostButton} onClick={openAddressModal}>Novo endereço</button>
+            </div>
+            {deliveryAddresses.length === 0 && !tempAddress && (
+              <p className={styles.noData}>Nenhum endereço de entrega cadastrado. Cadastre um novo endereço.</p>
+            )}
+            <div className={styles.optionList}>
+              {deliveryAddresses.map(address => {
+                const key = `saved-${address.id}`;
+                return (
+                  <label key={key} className={`${styles.option} ${selectedAddressKey === key ? styles.optionSelected : ""}`}>
+                    <input type="radio" name="address" checked={selectedAddressKey === key} onChange={() => setSelectedAddressKey(key)} />
+                    <span className={styles.optionBody}>
+                      <span className={styles.optionTitle}>{address.identifierName}</span>
+                      <span className={styles.optionText}>{address.streetType} {address.street}, {address.number} — {address.neighborhood}</span>
+                      <span className={styles.optionText}>{address.city}/{address.state} — CEP {address.zipCode}</span>
+                    </span>
+                  </label>
+                );
+              })}
+              {tempAddress && (
+                <label className={`${styles.option} ${selectedAddressKey === "temp" ? styles.optionSelected : ""}`}>
+                  <input type="radio" name="address" checked={selectedAddressKey === "temp"} onChange={() => setSelectedAddressKey("temp")} />
+                  <span className={styles.optionBody}>
+                    <span className={styles.optionTitle}>Novo endereço<span className={`${styles.tag} ${styles.tagMuted}`}>só neste pedido</span></span>
+                    <span className={styles.optionText}>{tempAddress.streetType} {tempAddress.street}, {tempAddress.number} — {tempAddress.neighborhood}</span>
+                    <span className={styles.optionText}>{tempAddress.city}/{tempAddress.state} — CEP {tempAddress.zipCode}</span>
+                  </span>
+                </label>
+              )}
+            </div>
+            {freightQuote && (
+              <p className={styles.freightInfo}>
+                Frete para {freightQuote.region}: {brl(freightQuote.baseRate)} (taxa da região)
+                {" + "}{brl(freightQuote.weightCost)} ({freightQuote.totalWeight.toString().replace(".", ",")} kg × {brl(PRICE_PER_KG)}/kg)
+                {" = "}<strong>{brl(freightQuote.value)}</strong>
+              </p>
+            )}
+            {selectedAddress && !freightQuote && (
+              <p className={styles.errorMessage}>Não foi possível calcular o frete para o estado "{selectedAddress.state}".</p>
+            )}
+          </section>
+
+          {/* 3. CUPONS */}
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <h2 className={styles.stepTitle}><span className={styles.stepNumber}>3</span>Cupons</h2>
+            </div>
+
+            <p className={styles.subTitle}>Cupons de troca</p>
+            {exchangeCoupons.length === 0 && <p className={styles.noData}>Nenhum cupom de troca disponível.</p>}
+            <div className={styles.optionList}>
+              {exchangeCoupons.map(coupon => {
+                const checked = selectedExchange.some(c => c.id === coupon.id);
+                return (
+                  <label key={coupon.id} className={`${styles.option} ${checked ? styles.optionSelected : ""}`}>
+                    <input type="checkbox" checked={checked} onChange={() => handleToggleExchange(coupon)} />
+                    <span className={styles.optionBody}>
+                      <span className={styles.optionTitle}>{coupon.code}</span>
+                      <span className={styles.optionText}>{brl(coupon.value)}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+
+            <p className={styles.subTitle}>Cupom promocional</p>
+            <div className={styles.couponRow}>
+              <input
+                className={styles.couponInput}
+                placeholder="Código do cupom promocional"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+              />
+              <button className={styles.actionButton} onClick={handleApplyPromo}>Aplicar</button>
+            </div>
+            {promoCoupon && (
+              <div className={styles.appliedCoupon}>
+                <span>{promoCoupon.code} — {brl(promoCoupon.value)}</span>
+                <button className={styles.linkButton} onClick={() => setPromoCoupon(null)}>Remover</button>
+              </div>
+            )}
+            {couponError && <p className={styles.errorMessage}>{couponError}</p>}
+          </section>
+
+          {/* 4. PAGAMENTO */}
+          <section className={styles.step}>
+            <div className={styles.stepHeader}>
+              <h2 className={styles.stepTitle}><span className={styles.stepNumber}>4</span>Pagamento com cartão</h2>
+              <button className={styles.ghostButton} onClick={openCardModal}>Novo cartão</button>
+            </div>
+            <p className={styles.stepHint}>
+              Você pode dividir o valor entre mais de um cartão, com mínimo de {brl(MIN_CARD_AMOUNT)} por cartão.
+              Usando cupons, se o restante for menor que {brl(MIN_CARD_AMOUNT)}, ele deve ser pago em um único cartão.
+            </p>
+            {allCards.length === 0 && <p className={styles.noData}>Nenhum cartão cadastrado. Cadastre um novo cartão.</p>}
+            <div className={styles.optionList}>
+              {allCards.map(card => {
+                const checked = cardAmounts[card.key] !== undefined;
+                return (
+                  <label key={card.key} className={`${styles.option} ${styles.cardOption} ${checked ? styles.optionSelected : ""}`}>
+                    <input type="checkbox" checked={checked} onChange={() => handleToggleCard(card.key)} />
+                    <span className={styles.optionBody}>
+                      <span className={styles.optionTitle}>
+                        {card.brand} **** {card.lastFourDigits}
+                        {card.isPreferred && <span className={styles.tag}>Preferencial</span>}
+                        {card.isTemporary && <span className={`${styles.tag} ${styles.tagMuted}`}>só neste pedido</span>}
+                      </span>
+                      <span className={styles.optionText}>{card.holderName}</span>
+                    </span>
+                    {checked && (
+                      <span className={styles.cardAmount} onClick={(e) => e.preventDefault()}>
+                        <input
+                          className={styles.amountInput}
+                          inputMode="decimal"
+                          placeholder="Valor"
+                          aria-label={`Valor no cartão ${card.brand} final ${card.lastFourDigits}`}
+                          value={cardAmounts[card.key]}
+                          onChange={(e) => setCardAmounts({ ...cardAmounts, [card.key]: e.target.value })}
+                        />
+                        {remaining > 0.009 && (
+                          <button type="button" className={styles.linkButton} onClick={() => handleFillRemaining(card.key)}>
+                            + restante ({brl(remaining)})
+                          </button>
+                        )}
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* RESUMO */}
+        <aside className={styles.summary}>
+          <p className={styles.summaryTitle}>Resumo do pedido</p>
+          <p className={styles.summaryRow}><span>Subtotal</span><span>{brl(subtotal)}</span></p>
+          <p className={styles.summaryRow}><span>Frete</span><span>{freightQuote ? brl(freight) : "—"}</span></p>
+          {couponApplied > 0 && (
+            <p className={`${styles.summaryRow} ${styles.summaryDiscount}`}><span>Cupons</span><span>− {brl(couponApplied)}</span></p>
+          )}
+          <p className={styles.summaryTotal}><span>Total</span><span className={styles.totalPrice}>{brl(total)}</span></p>
+          <p className={styles.summaryRow}><span>A pagar com cartões</span><span>{brl(toPayWithCards)}</span></p>
+          <p className={styles.summaryRow}><span>Informado nos cartões</span><span>{brl(cardTotal)}</span></p>
+          <p className={styles.summaryRow}>
+            <span>{remaining >= 0 ? "Restante" : "Excedente"}</span>
+            <span className={Math.abs(remaining) <= 0.009 ? styles.paid : styles.remaining}>{brl(Math.abs(remaining))}</span>
+          </p>
+          <button className={styles.finishButton} onClick={handleFinish} disabled={submitting || removedItems.length > 0}>
+            {submitting ? "Finalizando..." : "Finalizar pedido"}
+          </button>
+          {finishError && <p className={styles.errorMessage}>{finishError}</p>}
+        </aside>
+      </div>
+
+      {/* MODAL NOVO ENDEREÇO (RF0035 / RN0023) */}
+      {showAddressModal && (
         <div className={styles.modalOverlay}>
           <div className={styles.modal}>
-            <h3>Novo cartão</h3>
-            <input className={styles.modalInput} placeholder="Número do cartão" value={newCard.cardNumber} onChange={(e) => setNewCard({ ...newCard, cardNumber: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Nome impresso" value={newCard.holderName} onChange={(e) => setNewCard({ ...newCard, holderName: e.target.value })} />
-            <select className={styles.modalSelect} value={newCard.brand} onChange={(e) => setNewCard({ ...newCard, brand: e.target.value })}>
-              <option value="">Selecione a bandeira</option>
-              <option value="Visa">Visa</option>
-              <option value="Mastercard">Mastercard</option>
-              <option value="Elo">Elo</option>
-              <option value="American Express">American Express</option>
+            <h3>Novo endereço de entrega</h3>
+            <input className={styles.modalInput} placeholder="Tipo de residência (ex: Casa, Apartamento)" value={addressForm.residenceType} onChange={(e) => setAddressForm({ ...addressForm, residenceType: e.target.value })} />
+            {addressAttempted && !addressForm.residenceType && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <select className={styles.modalInput} value={addressForm.streetType} onChange={(e) => setAddressForm({ ...addressForm, streetType: e.target.value })}>
+              <option value="">Tipo logradouro</option>
+              <option value="Rua">Rua</option>
+              <option value="Avenida">Avenida</option>
+              <option value="Travessa">Travessa</option>
+              <option value="Alameda">Alameda</option>
             </select>
-            <input className={styles.modalInput} placeholder="Mês (ex: 12)" value={newCard.expirationMonth} onChange={(e) => setNewCard({ ...newCard, expirationMonth: e.target.value })} />
-            <input className={styles.modalInput} placeholder="Ano (ex: 2027)" value={newCard.expirationYear} onChange={(e) => setNewCard({ ...newCard, expirationYear: e.target.value })} />
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", margin: "12px 0", fontSize: "13px", color: "#3E2A20" }}>
-              <input type="checkbox" checked={saveToProfile} onChange={() => setSaveToProfile(!saveToProfile)} />
+            {addressAttempted && !addressForm.streetType && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="Logradouro" value={addressForm.street} onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })} />
+            {addressAttempted && !addressForm.street && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="Número" value={addressForm.number} onChange={(e) => setAddressForm({ ...addressForm, number: e.target.value })} />
+            {addressAttempted && !addressForm.number && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="Complemento (opcional)" value={addressForm.complement} onChange={(e) => setAddressForm({ ...addressForm, complement: e.target.value })} />
+            <input className={styles.modalInput} placeholder="Bairro" value={addressForm.neighborhood} onChange={(e) => setAddressForm({ ...addressForm, neighborhood: e.target.value })} />
+            {addressAttempted && !addressForm.neighborhood && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <IMaskInput
+              mask="00000-000"
+              className={styles.modalInput}
+              placeholder="CEP"
+              value={addressForm.zipCode}
+              onAccept={(value: string) => setAddressForm({ ...addressForm, zipCode: value })}
+            />
+            {addressAttempted && !addressForm.zipCode && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="Cidade" value={addressForm.city} onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })} />
+            {addressAttempted && !addressForm.city && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="Estado (ex: SP)" maxLength={2} value={addressForm.state} onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value.toUpperCase() })} />
+            {addressAttempted && !addressForm.state && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="País" value={addressForm.country} onChange={(e) => setAddressForm({ ...addressForm, country: e.target.value })} />
+            {addressAttempted && !addressForm.country && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="Observações (opcional)" value={addressForm.notes} onChange={(e) => setAddressForm({ ...addressForm, notes: e.target.value })} />
+            <label className={styles.modalCheckbox}>
+              <input type="checkbox" checked={saveAddressToProfile} onChange={() => setSaveAddressToProfile(!saveAddressToProfile)} />
+              Salvar este endereço no meu perfil
+            </label>
+            {addressError && <p className={styles.errorMessage}>{addressError}</p>}
+            <div className={styles.modalActions}>
+              <button className={styles.ghostButton} onClick={() => setShowAddressModal(false)}>Cancelar</button>
+              <button className={styles.actionButton} onClick={handleSaveAddress}>Usar endereço</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL NOVO CARTÃO (RF0036 / RN0024 / RN0025) */}
+      {showCardModal && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal}>
+            <h3>Novo cartão de crédito</h3>
+            <IMaskInput
+              mask="0000 0000 0000 0000"
+              className={styles.modalInput}
+              placeholder="Número do cartão"
+              value={cardForm.cardNumber}
+              onAccept={(value: string) => setCardForm({ ...cardForm, cardNumber: value.replace(/\s/g, "") })}
+            />
+            {cardAttempted && !cardForm.cardNumber && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <input className={styles.modalInput} placeholder="Nome impresso no cartão" value={cardForm.holderName} onChange={(e) => setCardForm({ ...cardForm, holderName: e.target.value })} />
+            {cardAttempted && !cardForm.holderName && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <select className={styles.modalInput} value={cardForm.brand} onChange={(e) => setCardForm({ ...cardForm, brand: e.target.value })}>
+              <option value="">Selecione a bandeira</option>
+              {ALLOWED_BRANDS.map(brand => <option key={brand} value={brand}>{brand}</option>)}
+            </select>
+            {cardAttempted && !cardForm.brand && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <IMaskInput
+              mask="00"
+              className={styles.modalInput}
+              placeholder="Mês de validade (ex: 12)"
+              value={cardForm.expirationMonth}
+              onAccept={(value: string) => setCardForm({ ...cardForm, expirationMonth: value })}
+            />
+            {cardAttempted && !cardForm.expirationMonth && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <IMaskInput
+              mask="0000"
+              className={styles.modalInput}
+              placeholder="Ano de validade (ex: 2030)"
+              value={cardForm.expirationYear}
+              onAccept={(value: string) => setCardForm({ ...cardForm, expirationYear: value })}
+            />
+            {cardAttempted && !cardForm.expirationYear && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <IMaskInput
+              mask="0000"
+              className={styles.modalInput}
+              type="password"
+              placeholder="Código de segurança (CVV)"
+              value={cardForm.cvv}
+              onAccept={(value: string) => setCardForm({ ...cardForm, cvv: value })}
+            />
+            {cardAttempted && !cardForm.cvv && <p className={styles.fieldError}>Campo obrigatório</p>}
+            <label className={styles.modalCheckbox}>
+              <input type="checkbox" checked={saveCardToProfile} onChange={() => setSaveCardToProfile(!saveCardToProfile)} />
               Salvar este cartão no meu perfil
             </label>
-
-            <input className={styles.modalInput} placeholder="Código de segurança (CVV)" value={newCard.cvv} onChange={(e) => setNewCard({ ...newCard, cvv: e.target.value })} />
-            <button className={styles.modalButton} onClick={handleSaveCard}>Salvar</button>
-            <button className={styles.modalButtonCancel} onClick={() => setShowNewCard(false)}>Cancelar</button>
+            {cardError && <p className={styles.errorMessage}>{cardError}</p>}
+            <div className={styles.modalActions}>
+              <button className={styles.ghostButton} onClick={() => setShowCardModal(false)}>Cancelar</button>
+              <button className={styles.actionButton} onClick={handleSaveCard}>Usar cartão</button>
+            </div>
           </div>
         </div>
       )}
-
-      {/* RESUMO DO PAGAMENTO */}
-      <div className={styles.paymentSummary}>
-        <h4 className={styles.sectionTitle}>Resumo do pagamento</h4>
-        <p>Subtotal: R${subtotal.toFixed(2)}</p>
-        <p>Frete: R${frete.toFixed(2)}</p>
-        {couponDiscount > 0 && <p>Desconto dos cupons: -R${couponDiscount.toFixed(2)}</p>}
-        <p className={styles.totalPrice}>Total: R${totalAfterCoupons.toFixed(2)}</p>
-        {totalCardPayments > 0 && <p>Pago com cartões: R${totalCardPayments.toFixed(2)}</p>}
-        {remaining > 0.01 && totalAfterCoupons > 0 && <p className={styles.remainingWarning}>Restante: R${remaining.toFixed(2)}</p>}
-      </div>
-
-      <button className={styles.finishButton} onClick={handleFinishOrder}>Finalizar pedido</button>
     </div>
   );
+}
+
+// Cópia do endereço enviada no pedido: só os campos de endereço, sem id nem dados do cadastro
+function toAddressSnapshot(address: PlacedOrderAddress): PlacedOrderAddress {
+  return {
+    identifierName: address.identifierName,
+    residenceType: address.residenceType,
+    streetType: address.streetType,
+    street: address.street,
+    number: address.number,
+    complement: address.complement || undefined,
+    neighborhood: address.neighborhood,
+    zipCode: address.zipCode,
+    city: address.city,
+    state: address.state,
+    country: address.country,
+    notes: address.notes || undefined,
+  };
+}
+
+// RF0035 - endereços que podem receber a entrega (os de cobrança ficam de fora)
+function deliveryOptions(addresses: Address[]): Address[] {
+  const delivery = addresses.filter(address => address.identifierName !== "Cobrança");
+  return delivery.length > 0 ? delivery : addresses;
+}
+
+function toPaymentCard(card: { id: number; brand: string; lastFourDigits: string; holderName: string; isPreferred: boolean }): PaymentCard {
+  return {
+    key: `saved-${card.id}`,
+    creditCardId: card.id,
+    brand: card.brand,
+    lastFourDigits: card.lastFourDigits,
+    holderName: card.holderName,
+    isPreferred: card.isPreferred,
+  };
 }
 
 export default Checkout;

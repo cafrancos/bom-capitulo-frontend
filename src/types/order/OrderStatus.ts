@@ -1,13 +1,10 @@
+// Status da compra e dos pedidos de troca, como devolvidos pelo backend
 export type OrderStatus =
-  | "OPEN"
-  | "PROCESSING"
-  | "PAYMENT_COMPLETED"
-  | "IN_TRANSIT"
-  | "DELIVERED"
-  | "CANCELED"
-  | "EXCHANGE_REQUESTED"
-  | "EXCHANGE_ACCEPTED"
-  | "EXCHANGE_DENIED"
-  | "ITEM_SHIPPED"
-  | "ITEM_RECEIVED"
-  | "EXCHANGE_PROCESSED";
+  | "PROCESSING"          // EM PROCESSAMENTO
+  | "APPROVED"            // APROVADA
+  | "REJECTED"            // REPROVADA
+  | "IN_TRANSIT"          // EM TRANSPORTE
+  | "DELIVERED"           // ENTREGUE
+  | "IN_EXCHANGE"         // EM TROCA
+  | "EXCHANGE_AUTHORIZED" // TROCA AUTORIZADA
+  | "EXCHANGED";          // TROCADO

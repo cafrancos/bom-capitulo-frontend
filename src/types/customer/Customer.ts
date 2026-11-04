@@ -1,17 +1,10 @@
-import type { Address } from "./Address";
-import type { CreditCard } from "./CreditCard";
-import type { Phone } from "./Phone";
-
+// Cliente como devolvido pela API (GET /customers)
 export interface Customer {
   id: number;
-  gender: string;
-  birthDate: string;
-  cpf: string;
   name: string;
   email: string;
-  password: string;
-  creditCards: CreditCard[];
-  phones: Phone[];
-  residentialAddress: Address;
-  deliveryAddresses: Address[];
+  cpf: string;
+  gender: string;
+  birthDate: string;
+  isActive: boolean;
 }

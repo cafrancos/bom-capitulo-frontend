@@ -42,7 +42,43 @@ export interface SeededCreditCard {
   isPreferred: boolean;
 }
 
+export interface SeededOrder {
+  id: number;
+  total: number;
+}
+
+export interface SeedOrderOptions {
+  addressId: number;
+  creditCardId: number;
+  couponCodes?: string[];
+  cardAmount?: number;
+}
+
+// Status até onde a compra é levada pelo administrador (via API)
+export type OrderStage = "APPROVED" | "IN_TRANSIT" | "DELIVERED";
+
+// Clientes criados no teste atual (seus carrinhos são esvaziados ao fim de cada teste)
+export const seededCustomerIds: number[] = [];
+
+export interface StockPosition {
+  bookId: number;
+  title: string;
+  quantity: number;
+  reserved: number;
+  blocked: number;
+  available: number;
+}
+
+// Compra padrão: 2 x The Great Gatsby (R$ 32,50) + 1 x Verity (R$ 36,40) + R$ 15,00 de frete = R$ 116,40
+export const SEED_ORDER_ITEMS = [
+  { bookId: 1, title: "The Great Gatsby", unitPrice: 32.5, quantity: 2 },
+  { bookId: 3, title: "Verity", unitPrice: 36.4, quantity: 1 },
+];
+export const SEED_ORDER_FREIGHT = 15;
+export const SEED_ORDER_TOTAL = 116.4;
+
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
       fillPersonalDataSection(data: RegisterFormData): Chainable<void>;
@@ -56,7 +92,29 @@ declare global {
       seedCustomer(overrides?: Partial<Record<string, unknown>>): Chainable<SeededCustomer>;
       seedAddress(customerId: number, overrides?: Partial<Record<string, unknown>>): Chainable<SeededAddress>;
       seedCreditCard(customerId: number, overrides?: Partial<Record<string, unknown>>): Chainable<SeededCreditCard>;
+      seedExchangeCoupon(customerId: number, value: number): Chainable<string>;
+      addBookToCart(title: string, quantity?: number): Chainable<void>;
       readingPause(): Chainable<void>;
+      seedOrder(customerId: number, options: SeedOrderOptions): Chainable<SeededOrder>;
+      advanceOrder(orderId: number, stage: OrderStage): Chainable<void>;
+      seedExchange(customerId: number, orderId: number, body?: Record<string, unknown>): Chainable<number>;
+      authorizeExchange(exchangeId: number): Chainable<void>;
+      openAdminTab(tab: "Clientes" | "Pedidos" | "Trocas" | "Estoque" | "Gráfico de Análise"): Chainable<void>;
+      adminToken(): Chainable<string>;
+      adminStockRow(bookId: number): Chainable<JQuery<HTMLElement>>;
+      adminOrderCard(orderId: number): Chainable<JQuery<HTMLElement>>;
+      adminExchangeCard(exchangeId: number): Chainable<JQuery<HTMLElement>>;
+      confirmAdminAction(): Chainable<void>;
+      confirmItemsReceived(returnToStock: boolean): Chainable<void>;
+      setSettings(settings: Record<string, number>): Chainable<void>;
+      stockOf(bookId: number): Chainable<StockPosition>;
+      replenishStock(bookIds: number[], minimum?: number): Chainable<void>;
+      waitForOrderStatus(orderId: number, status: string): Chainable<void>;
+      lastOrderId(customerId: number): Chainable<number>;
+      settlePendingOrders(bookId: number): Chainable<void>;
+      loginAndOpenCatalog(customer: SeededCustomer): Chainable<void>;
+      clearSeededCarts(): Chainable<void>;
+      screenshotCard(name: string): Chainable<void>;
     }
   }
 }
@@ -160,6 +218,10 @@ Cypress.Commands.add("seedCustomer", (overrides = {}) => {
 
   return cy
     .request("POST", `${Cypress.expose("apiUrl")}/customers`, payload)
+    .then((response) => {
+      seededCustomerIds.push(response.body.id);
+      return response;
+    })
     .then((response) => ({
       id: response.body.id,
       name: response.body.name,
@@ -214,6 +276,203 @@ Cypress.Commands.add("seedCreditCard", (customerId: number, overrides = {}) => {
       lastFourDigits: response.body.lastFourDigits,
       isPreferred: response.body.isPreferred,
     }));
+});
+
+// RF0037 - cria um cupom de troca para o cliente direto na API (arranjo de cenário)
+Cypress.Commands.add("seedExchangeCoupon", (customerId: number, value: number) => {
+  const code = `TROCA-CY${Date.now()}`;
+  return cy
+    .request("POST", `${Cypress.expose("apiUrl")}/customers/${customerId}/coupons`, { code, value })
+    .then(() => code);
+});
+
+// RF0031/RF0032 - adiciona um livro ao carrinho pelo catálogo, já escolhendo a quantidade
+Cypress.Commands.add("addBookToCart", (title: string, quantity = 1) => {
+  cy.contains("h2", title)
+    .parents('[class*="bookCard"]')
+    .first()
+    .within(() => {
+      for (let i = 1; i < quantity; i++) {
+        cy.contains("button", "+").click();
+      }
+      cy.contains("button", "Adicionar ao carrinho").click();
+    });
+});
+
+// RF0038 - cria uma compra (EM PROCESSAMENTO) direto na API (arranjo de cenário).
+// Sem cupons, o cartão paga o total; com cupons, informe o restante em cardAmount.
+Cypress.Commands.add("seedOrder", (customerId: number, options: SeedOrderOptions) => {
+  const cardAmount = options.cardAmount ?? SEED_ORDER_TOTAL;
+  return cy
+    .request("POST", `${Cypress.expose("apiUrl")}/customers/${customerId}/orders`, {
+      items: SEED_ORDER_ITEMS,
+      freight: SEED_ORDER_FREIGHT,
+      addressId: options.addressId,
+      couponCodes: options.couponCodes ?? [],
+      cardPayments: cardAmount > 0 ? [{ creditCardId: options.creditCardId, amount: cardAmount }] : [],
+    })
+    .then((response) => ({ id: response.body.id, total: response.body.total }));
+});
+
+// RN0038/RF0039/RF0040 - leva a compra até o status informado, como o administrador faria
+Cypress.Commands.add("advanceOrder", (orderId: number, stage: OrderStage) => {
+  const api = Cypress.expose("apiUrl");
+  // Dispara agora a validação do sistema (ela também roda sozinha após o atraso parametrizado)
+  cy.request({ method: "POST", url: `${api}/admin/orders/${orderId}/payment-validation`, failOnStatusCode: false });
+  cy.request(`${api}/admin/orders/${orderId}`).its("body.status").should("eq", "APPROVED");
+  if (stage === "APPROVED") return;
+  cy.request("PATCH", `${api}/admin/orders/${orderId}/dispatch`);
+  if (stage === "IN_TRANSIT") return;
+  cy.request("PATCH", `${api}/admin/orders/${orderId}/deliver`);
+});
+
+// RF0041 - cria um pedido de troca direto na API (sem body: devolução da compra inteira)
+Cypress.Commands.add("seedExchange", (customerId: number, orderId: number, body = {}) => {
+  return cy
+    .request("POST", `${Cypress.expose("apiUrl")}/customers/${customerId}/orders/${orderId}/exchanges`, body)
+    .its("body.id");
+});
+
+// RF0042 - autoriza a troca direto na API (arranjo de cenário)
+Cypress.Commands.add("authorizeExchange", (exchangeId: number) => {
+  cy.request("PATCH", `${Cypress.expose("apiUrl")}/admin/exchanges/${exchangeId}/authorize`);
+});
+
+// Login do administrador pela API (usuário e senha do .env do back; padrão admin / Admin@123)
+Cypress.Commands.add("adminToken", () => {
+  return cy.request("POST", `${Cypress.expose("apiUrl")}/admin/login`, {
+    username: Cypress.expose("adminUser") ?? "admin",
+    password: Cypress.expose("adminPassword") ?? "Admin@123",
+  }).its("body.token");
+});
+
+// Abre uma aba do painel já logado como administrador (o painel exige o perfil administrador)
+Cypress.Commands.add("openAdminTab", (tab) => {
+  cy.adminToken().then((token) => {
+    cy.visit("/admin", {
+      onBeforeLoad(win) {
+        win.sessionStorage.setItem("admin", JSON.stringify({ token, name: "Administrador" }));
+      },
+    });
+  });
+  cy.get("nav").contains("button", tab).click();
+  cy.contains("h1", tab).should("be.visible");
+});
+
+// Cartão de uma compra na aba Pedidos ("#1" não casa com "#10").
+// Busca cartão e texto juntos para o Cypress repetir a busca quando a lista recarrega.
+Cypress.Commands.add("adminOrderCard", (orderId: number) => {
+  return cy.contains('[class*="orderCard"]', new RegExp(`Pedido #${orderId}(?!\\d)`));
+});
+
+// Linha de um livro na aba Estoque (posição registrada no banco)
+Cypress.Commands.add("adminStockRow", (bookId: number) => {
+  return cy.get(`tr[data-book-id="${bookId}"]`);
+});
+
+// Cartão de um pedido de troca na aba Trocas
+Cypress.Commands.add("adminExchangeCard", (exchangeId: number) => {
+  return cy.contains('[class*="orderCard"]', new RegExp(`Troca #${exchangeId} — `));
+});
+
+// RF0044 - confirma o recebimento dos itens no modal da aba Trocas
+Cypress.Commands.add("confirmItemsReceived", (returnToStock: boolean) => {
+  cy.contains("h3", "Confirmar recebimento dos itens").parent().within(() => {
+    if (returnToStock) {
+      cy.contains("label", "Retornar itens ao estoque").find('input[type="checkbox"]').check();
+    }
+    cy.contains("button", /^Confirmar recebimento$/).click();
+  });
+});
+
+// Screenshot só da área visível, com o cartão do pedido/troca em destaque
+// (e o aviso aberto por cima, se houver), em vez da página inteira do painel
+Cypress.Commands.add("screenshotCard", { prevSubject: "element" }, (subject, name: string) => {
+  cy.wrap(subject).scrollIntoView({ offset: { top: -120, left: 0 } });
+  cy.screenshot(name, { capture: "viewport" });
+});
+
+// Parâmetros do sistema (ex.: cartReservationSeconds, paymentValidationDelaySeconds)
+Cypress.Commands.add("setSettings", (settings: Record<string, number>) => {
+  cy.request("PATCH", `${Cypress.expose("apiUrl")}/admin/settings`, settings);
+});
+
+// Posição de estoque de um livro: físico, reservado em carrinhos, bloqueado em compras e disponível
+Cypress.Commands.add("stockOf", (bookId: number) => {
+  return cy.request(`${Cypress.expose("apiUrl")}/admin/stock`)
+    .its("body")
+    .then((positions: StockPosition[]) => positions.find(position => position.bookId === bookId)!);
+});
+
+// RF0051 - entrada em estoque quando o disponível estiver abaixo do mínimo (arranjo de cenário)
+Cypress.Commands.add("replenishStock", (bookIds: number[], minimum = 40) => {
+  for (const bookId of bookIds) {
+    cy.stockOf(bookId).then((position) => {
+      if (position.available < minimum) {
+        cy.request("POST", `${Cypress.expose("apiUrl")}/admin/stock/${bookId}/entries`, { quantity: 100 });
+      }
+    });
+  }
+});
+
+// RN0037/RN0038 - aguarda o sistema validar o pagamento (consulta a cada segundo, até 30 s)
+Cypress.Commands.add("waitForOrderStatus", (orderId: number, status: string) => {
+  const check = (attemptsLeft: number): void => {
+    cy.request(`${Cypress.expose("apiUrl")}/admin/orders/${orderId}`).its("body.status").then((current) => {
+      if (current === status) return;
+      if (attemptsLeft <= 0) throw new Error(`O pedido #${orderId} está ${current}; esperado ${status}`);
+      cy.wait(1000);
+      check(attemptsLeft - 1);
+    });
+  };
+  check(30);
+});
+
+// Login pela tela e espera o catálogo terminar de carregar o carrinho e o estoque,
+// para que uma navegação logo em seguida não interrompa essas consultas
+Cypress.Commands.add("loginAndOpenCatalog", (customer: SeededCustomer) => {
+  cy.intercept("GET", "**/customers/*/cart").as("catalogCart");
+  cy.intercept("GET", "**/stock*").as("catalogStock");
+  cy.loginAsCustomer(String(customer.id), customer.password);
+  cy.location("pathname").should("eq", "/catalog");
+  cy.wait(["@catalogCart", "@catalogStock"]);
+  cy.contains("livro(s)").should("be.visible");
+});
+
+// Antes de medir o estoque de um livro: o sistema valida já as compras pendentes dele
+// (de cenários anteriores), para que essas baixas não se misturem com as do cenário atual
+Cypress.Commands.add("settlePendingOrders", (bookId: number) => {
+  cy.setSettings({ paymentValidationDelaySeconds: 0 });
+  const check = (attemptsLeft: number): void => {
+    cy.stockOf(bookId).its("blocked").then((blocked) => {
+      if (blocked === 0) return;
+      if (attemptsLeft <= 0) throw new Error(`Ainda há ${blocked} unidade(s) do livro ${bookId} em compras pendentes`);
+      cy.wait(1000);
+      check(attemptsLeft - 1);
+    });
+  };
+  check(20);
+  cy.setSettings({ paymentValidationDelaySeconds: 10 });
+});
+
+// Compra mais recente do cliente
+Cypress.Commands.add("lastOrderId", (customerId: number) => {
+  return cy.request(`${Cypress.expose("apiUrl")}/customers/${customerId}/orders`).its("body.0.id");
+});
+
+// Esvazia os carrinhos de todos os clientes criados neste arquivo de teste, liberando os itens
+// bloqueados (RN0044). É idempotente: os carrinhos já vazios são limpos de novo sem efeito.
+Cypress.Commands.add("clearSeededCarts", () => {
+  for (const id of [...seededCustomerIds]) {
+    // 404: cliente inativado pelo próprio teste (não tem mais carrinho)
+    cy.request({ method: "DELETE", url: `${Cypress.expose("apiUrl")}/customers/${id}/cart`, failOnStatusCode: false })
+      .its("status").should("be.oneOf", [200, 404]);
+  }
+});
+
+// Confirma o modal "Confirmar ação" do painel administrativo
+Cypress.Commands.add("confirmAdminAction", () => {
+  cy.contains("h3", "Confirmar ação").parent().contains("button", "Confirmar").click();
 });
 
 export {};

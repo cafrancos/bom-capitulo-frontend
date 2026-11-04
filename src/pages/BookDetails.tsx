@@ -1,42 +1,104 @@
 import { useParams, Link } from "react-router-dom";
 import { mockBooks } from "../mocks/books";
-import { mockPricingGroups } from "../mocks/princingGroup";
-import { mockStockEntries } from "../mocks/stockEntry";
-import { useState } from "react";
-import { mockStock } from "../mocks/stock";
+import { useEffect, useState } from "react";
 import { useCart } from "../hooks/useCart";
-import styles from "../styles/bookDetails.module.css";
+import styles from "../styles/BookDetails.module.css";
 import { calculatePrice } from "../services/priceService";
 
 function BookDetails() {
   const { id } = useParams();
   const bookId = Number(id);
   const book = mockBooks.find(b => b.id === bookId);
-  const stock = mockStock.find(s => s.bookId === bookId);
-  const maxQuantity = stock ? stock.quantityAvailable : 0;
-  const { addToCart } = useCart();
+  const { addToCart, availability, refreshCart } = useCart();
+  // RN0031 - disponibilidade atual do estoque para o cliente
+  const maxQuantity = availability[bookId] ?? 0;
   const [selectedQuantity, setSelectedQuantity] = useState(1);
-  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; isError: boolean } | null>(null);
+
+  useEffect(() => {
+    refreshCart();
+  }, [refreshCart]);
 
   if (!book) {
     return (
       <div className={styles.detailsPage}>
-        <p className={styles.notFound}>Livro não encontrado</p>
-        <Link to="/catalog" className={styles.backLink}>Voltar ao catálogo</Link>
+        <div className={styles.notFound}>
+          <p className={styles.notFoundTitle}>Livro não encontrado</p>
+          <Link to="/catalog" className={styles.backLink}>← Voltar ao catálogo</Link>
+        </div>
       </div>
     );
   }
 
+  const isOutOfStock = maxQuantity === 0;
+
   return (
     <div className={styles.detailsPage}>
-      <div className={styles.headerRow}>
-  <Link to="/catalog" className={styles.backArrow}>←</Link>
-  <h3 className={styles.detailsTitle}>{book.title}</h3>
-</div>
-      
+      <Link to="/catalog" className={styles.backLink}>← Voltar ao catálogo</Link>
 
-      <div className={styles.detailsCard}>
-        <h4 className={styles.sectionTitle}>Informações</h4>
+      <div className={styles.hero}>
+        <div className={styles.cover}>
+          <span className={styles.coverCategory}>{book.category}</span>
+          <span className={styles.coverInitial}>{book.title.charAt(0)}</span>
+        </div>
+
+        <div className={styles.purchase}>
+          <h1 className={styles.detailsTitle}>{book.title}</h1>
+          <p className={styles.author}>por {book.author}</p>
+
+          <p className={styles.price}>R${calculatePrice(book.id).toFixed(2)}</p>
+          <p className={`${styles.stockInfo} ${isOutOfStock ? styles.outOfStock : ""}`}>
+            {isOutOfStock ? "Esgotado" : `${maxQuantity} em estoque`}
+          </p>
+
+          <div className={styles.buyRow}>
+            <div className={styles.quantityControl}>
+              <button
+                className={styles.quantityButton}
+                disabled={selectedQuantity <= 1}
+                onClick={() => setSelectedQuantity(selectedQuantity - 1)}
+              >
+                −
+              </button>
+              <span className={styles.quantityValue}>{selectedQuantity}</span>
+              <button
+                className={styles.quantityButton}
+                disabled={selectedQuantity >= maxQuantity}
+                onClick={() => setSelectedQuantity(selectedQuantity + 1)}
+              >
+                +
+              </button>
+            </div>
+            <button
+              className={styles.addButton}
+              disabled={isOutOfStock}
+              onClick={async () => {
+                const result = await addToCart(book.id, selectedQuantity);
+                setToast(result.ok
+                  ? { text: `"${book.title}" adicionado ao carrinho!`, isError: false }
+                  : { text: result.message ?? "Não foi possível adicionar.", isError: true });
+                setTimeout(() => setToast(null), 3000);
+              }}
+            >
+              Adicionar ao carrinho
+            </button>
+          </div>
+
+          <div className={styles.highlights}>
+            <span className={styles.highlight}>{book.pageCount} páginas</span>
+            <span className={styles.highlight}>Edição {book.edition}</span>
+            <span className={styles.highlight}>{book.publisher}</span>
+          </div>
+        </div>
+      </div>
+
+      <section className={styles.card}>
+        <h2 className={styles.sectionTitle}>Sinopse</h2>
+        <p className={styles.synopsis}>{book.synopsis}</p>
+      </section>
+
+      <section className={styles.card}>
+        <h2 className={styles.sectionTitle}>Ficha técnica</h2>
         <div className={styles.infoGrid}>
           <div>
             <p className={styles.infoLabel}>Autor</p>
@@ -68,52 +130,21 @@ function BookDetails() {
           </div>
           <div>
             <p className={styles.infoLabel}>Dimensões</p>
-            <p className={styles.infoValue}>{book.dimensions.height}cm x {book.dimensions.width}cm x {book.dimensions.depth}cm — {book.dimensions.weight}kg</p>
+            <p className={styles.infoValue}>{book.dimensions.height} × {book.dimensions.width} × {book.dimensions.depth} cm</p>
+          </div>
+          <div>
+            <p className={styles.infoLabel}>Peso</p>
+            <p className={styles.infoValue}>{book.dimensions.weight} kg</p>
           </div>
         </div>
+      </section>
 
-        <h4 className={styles.sectionTitle}>Sinopse</h4>
-        <p className={styles.synopsis}>{book.synopsis}</p>
-
-        <h4 className={styles.sectionTitle}>Comprar</h4>
-        <p className={styles.price}>R${calculatePrice(book.id).toFixed(2)}</p>
-        <p className={styles.stockInfo}>{maxQuantity} em estoque</p>
-
-        <div className={styles.quantityRow}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "12px 0" }}>
-            <button
-              className={styles.addButton}
-              style={{ padding: "6px 12px", fontSize: "18px" }}
-              onClick={() => { if (selectedQuantity > 1) setSelectedQuantity(selectedQuantity - 1); }}
-            >
-              −
-            </button>
-            <span style={{ fontSize: "16px", fontWeight: "bold", color: "#3E2A20", minWidth: "24px", textAlign: "center" }}>{selectedQuantity}</span>
-            <button
-              className={styles.addButton}
-              style={{ padding: "6px 12px", fontSize: "18px" }}
-              onClick={() => { if (selectedQuantity < maxQuantity) setSelectedQuantity(selectedQuantity + 1); }}
-            >
-              +
-            </button>
-          </div>
-          <button className={styles.addButton} onClick={() => {
-            addToCart(book.id, selectedQuantity);
-            setConfirmationMessage(`"${book.title}" adicionado ao carrinho!`);
-            setTimeout(() => {
-              setConfirmationMessage(null);
-            }, 3000);
-          }}>
-            Adicionar ao carrinho
-          </button>
+      {toast && (
+        <div className={`${styles.toast} ${toast.isError ? styles.toastError : ""}`} role="status">
+          <span>{toast.text}</span>
+          <Link to="/carrinho" className={styles.toastLink}>Ver carrinho</Link>
         </div>
-
-        {confirmationMessage && (
-          <div className={styles.confirmation}>
-            <div>{confirmationMessage}</div>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }

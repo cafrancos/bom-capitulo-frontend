@@ -1,99 +1,117 @@
-import { useParams, Link } from "react-router-dom";
-import { useState } from "react";
-import { mockOrders } from "../mocks/order";
-import { mockCustomers } from "../mocks/customer";
-import type { OrderStatus } from "../types/order/OrderStatus";
-import styles from "../styles/myOrders.module.css";
-import { translateStatus } from "../services/orderService";
+import { useEffect, useState } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import styles from "../styles/MyOrders.module.css";
+import { translateStatus, getOrder, apiErrorMessage } from "../services/orderService";
+import { getMyExchanges, requestExchange } from "../services/exchangeService";
 import { getStatusClass } from "../services/statusStyleService";
+import { brl, formatOrderDate } from "../services/orderFormat";
+import type { PlacedOrder } from "../types/order/PlacedOrder";
+import type { ExchangeRequest } from "../types/order/Exchange";
 
 function Order() {
   const { id } = useParams();
-  const orderId = Number(id);
-  const [orders, setOrders] = useState(mockOrders);
-  const order = orders.find(o => o.id === orderId);
-  const customer = mockCustomers.find(c => c.id === order?.customerId);
+  const navigate = useNavigate();
+  const [customerId] = useState<number | null>(() => {
+    const stored = sessionStorage.getItem("customer");
+    return stored ? JSON.parse(stored).id : null;
+  });
+  const [order, setOrder] = useState<PlacedOrder | null>(null);
+  const [exchanges, setExchanges] = useState<ExchangeRequest[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // modal de confirmação simples
-  const [showModal, setShowModal] = useState(false);
-  const [modalAction, setModalAction] = useState<{
-    newStatus: OrderStatus;
-    title: string;
-    message: string;
-    isDanger: boolean;
-  } | null>(null);
-
-  // modal de troca
-  const [showExchangeModal, setShowExchangeModal] = useState(false);
-  const [selectedExchangeItems, setSelectedExchangeItems] = useState<number[]>([]);
+  // solicitação de troca (RF0041): quantidade a trocar por livro
   const [exchangeQuantities, setExchangeQuantities] = useState<Record<number, number>>({});
   const [exchangeReason, setExchangeReason] = useState("");
+  const [exchangeError, setExchangeError] = useState<string | null>(null);
+  const [exchangeSuccess, setExchangeSuccess] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function openConfirmation(newStatus: OrderStatus, title: string, message: string, isDanger: boolean = false) {
-    setModalAction({ newStatus, title, message, isDanger });
-    setShowModal(true);
-  }
+  const [reloadKey, setReloadKey] = useState(0);
 
-  function handleConfirmAction() {
-    if (!modalAction) return;
-    setOrders(orders.map(o =>
-      o.id === orderId
-        ? { ...o, orderStatus: modalAction.newStatus }
-        : o
-    ));
-    setShowModal(false);
-    setModalAction(null);
-  }
-
-  function openExchangeModal() {
-    setSelectedExchangeItems([]);
-    setExchangeQuantities({});
-    setExchangeReason("");
-    setShowExchangeModal(true);
-  }
-
-  function toggleExchangeItem(itemId: number) {
-    if (selectedExchangeItems.includes(itemId)) {
-      setSelectedExchangeItems(selectedExchangeItems.filter(id => id !== itemId));
-      const newQtd = { ...exchangeQuantities };
-      delete newQtd[itemId];
-      setExchangeQuantities(newQtd);
-    } else {
-      setSelectedExchangeItems([...selectedExchangeItems, itemId]);
-      setExchangeQuantities({ ...exchangeQuantities, [itemId]: 1 });
-    }
-  }
-
-  function handleSubmitExchange() {
-    if (selectedExchangeItems.length === 0) {
-      alert("Selecione pelo menos um item para troca.");
+  // Pedido e trocas desta compra (recarrega após uma nova solicitação de troca)
+  useEffect(() => {
+    if (!customerId) {
+      navigate("/");
       return;
     }
-    if (!exchangeReason.trim()) {
-      alert("Informe o motivo da troca.");
+
+    async function loadOrder(loggedId: number) {
+      try {
+        const [loadedOrder, myExchanges] = await Promise.all([
+          getOrder(loggedId, Number(id)),
+          getMyExchanges(loggedId),
+        ]);
+        setOrder(loadedOrder);
+        setExchanges(myExchanges.filter(exchange => exchange.orderId === loadedOrder.id));
+      } catch {
+        setOrder(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrder(customerId);
+  }, [id, customerId, navigate, reloadKey]);
+
+  // Quantidade de cada livro ainda disponível para troca
+  function availableToExchange(bookId: number, purchased: number): number {
+    const requested = exchanges
+      .flatMap(exchange => exchange.items)
+      .filter(item => item.bookId === bookId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    return purchased - requested;
+  }
+
+  // Sem itens: devolução da compra inteira (RN0041)
+  async function handleRequestExchange(wholeOrder: boolean) {
+    if (!order || !customerId) return;
+    setExchangeError(null);
+    setExchangeSuccess(null);
+
+    const items = Object.entries(exchangeQuantities)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([bookId, quantity]) => ({ bookId: Number(bookId), quantity }));
+    if (!wholeOrder && items.length === 0) {
+      setExchangeError("Selecione a quantidade de ao menos um item para trocar.");
       return;
     }
-    setOrders(orders.map(o =>
-      o.id === orderId
-        ? {
-            ...o,
-            orderStatus: "EXCHANGE_REQUESTED" as OrderStatus,
-            exchangeItems: selectedExchangeItems,
-            exchangeReason: exchangeReason,
-          }
-        : o
-    ));
-    setShowExchangeModal(false);
+
+    setSubmitting(true);
+    try {
+      const exchange = await requestExchange(customerId, order.id, {
+        ...(wholeOrder ? {} : { items }),
+        ...(exchangeReason.trim() ? { reason: exchangeReason.trim() } : {}),
+      });
+      setExchangeSuccess(
+        `${exchange.wholeOrder ? "Devolução" : "Troca"} #${exchange.id} solicitada. ` +
+        "Aguarde a autorização: você será notificado.",
+      );
+      setExchangeQuantities({});
+      setExchangeReason("");
+      setReloadKey(key => key + 1);
+    } catch (err) {
+      setExchangeError(apiErrorMessage(err, "Não foi possível solicitar a troca."));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return <div className={styles.ordersPage}><p className={styles.orderDate}>Carregando...</p></div>;
   }
 
   if (!order) {
     return (
       <div className={styles.ordersPage}>
-        <p>Pedido não encontrado.</p>
         <Link to="/meus-pedidos" className={styles.backLink}>← Voltar aos pedidos</Link>
+        <div className={styles.noOrders}>
+          <p className={styles.noOrdersTitle}>Pedido não encontrado</p>
+        </div>
       </div>
     );
   }
+
+  const address = order.deliveryAddress;
+  const couponTotal = order.payments.filter(p => p.method === "COUPON").reduce((sum, p) => sum + p.amount, 0);
 
   return (
     <div className={styles.ordersPage}>
@@ -102,178 +120,130 @@ function Order() {
       <div className={styles.orderCard}>
         <div className={styles.orderHeader}>
           <span className={styles.orderId}>Pedido #{order.id}</span>
-          <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus, {})}`}>
-            {translateStatus(order.orderStatus)}
+          <span className={`${styles.statusBadge} ${getStatusClass(order.status, styles)}`}>
+            {translateStatus(order.status)}
           </span>
         </div>
-
-        <p className={styles.orderDate}>Data: {order.date.split("-").reverse().join("/")} às {order.hour}</p>
-
-        {customer && (
-          <p className={styles.deliveryInfo}>Cliente: {customer.name} — {customer.email}</p>
+        <p className={styles.orderDate}>Realizado em {formatOrderDate(order)}</p>
+        {order.status === "REJECTED" && order.statusReason && (
+          <p className={styles.alertBox}>Pagamento reprovado: {order.statusReason}</p>
         )}
 
-        <h4 className={styles.sectionTitle}>Itens do pedido</h4>
-        <div className={styles.orderItems}>
-          {order.orderItems.map(item => (
-            <p key={item.id} className={styles.orderItem}>
-              {item.title} — Qtd: {item.quantity} — Unitário: R${item.unitPrice.toFixed(2)} — Subtotal: R${(item.unitPrice * item.quantity).toFixed(2)}
-            </p>
-          ))}
-        </div>
+        <p className={styles.sectionTitle}>Itens</p>
+        {order.items.map(item => (
+          <div key={item.bookId} className={styles.itemRow}>
+            <span>
+              <span className={styles.itemName}>{item.title}</span>{" "}
+              <span className={styles.itemMeta}>× {item.quantity} ({brl(item.unitPrice)} cada)</span>
+            </span>
+            <span className={styles.itemPrice}>{brl(item.unitPrice * item.quantity)}</span>
+          </div>
+        ))}
 
-        <h4 className={styles.sectionTitle}>Endereço de entrega</h4>
-        <p className={styles.deliveryInfo}>
-          {order.deliveryAddress.identifierName} — {order.deliveryAddress.streetType} {order.deliveryAddress.street}, {order.deliveryAddress.number}
-        </p>
-        <p className={styles.deliveryInfo}>
-          {order.deliveryAddress.neighborhood} — {order.deliveryAddress.city}, {order.deliveryAddress.state}
-        </p>
-        <p className={styles.deliveryInfo}>CEP: {order.deliveryAddress.zipCode}</p>
+        <p className={styles.sectionTitle}>Endereço de entrega</p>
+        <p className={styles.infoText}>{address.streetType} {address.street}, {address.number}{address.complement ? ` — ${address.complement}` : ""}</p>
+        <p className={styles.infoText}>{address.neighborhood} — {address.city}/{address.state}</p>
+        <p className={styles.infoText}>CEP {address.zipCode} — {address.country}</p>
 
-        <h4 className={styles.sectionTitle}>Pagamento</h4>
-        {order.paymentEntries.map(entry => (
-          <p key={entry.id} className={styles.deliveryInfo}>
-            {entry.method === "CREDIT_CARD" ? "Cartão de crédito" : "Cupom"} — R${entry.amount.toFixed(2)}
+        <p className={styles.sectionTitle}>Pagamento</p>
+        {order.payments.map((payment, index) => (
+          <p key={index} className={styles.infoText}>
+            {payment.method === "CREDIT_CARD"
+              ? `Cartão ${payment.brand} **** ${payment.lastFourDigits}`
+              : `Cupom ${payment.couponType === "PROMOTIONAL" ? "promocional" : "de troca"} ${payment.couponCode}`}
+            {" — "}{brl(payment.amount)}
           </p>
         ))}
 
-        <p className={styles.deliveryInfo}>Frete: R$20,00</p>
-        <p className={styles.orderTotal}>Total: R${(order.totalAmount + 20).toFixed(2)}</p>
+        <div className={styles.totals}>
+          <p className={styles.totalRow}><span>Subtotal</span><span>{brl(order.subtotal)}</span></p>
+          <p className={styles.totalRow}><span>Frete</span><span>{brl(order.freight)}</span></p>
+          {couponTotal > 0 && <p className={styles.totalRow}><span>Cupons</span><span>− {brl(couponTotal)}</span></p>}
+          <p className={styles.totalFinal}><span>Total</span><span className={styles.orderTotal}>{brl(order.total)}</span></p>
+        </div>
 
-        {order.exchangeReason && (
-          <div>
-            <h4 className={styles.sectionTitle}>Informações da troca</h4>
-            <p className={styles.exchangeInfo}>Motivo: {order.exchangeReason}</p>
-            {order.exchangeItems && order.exchangeItems.length > 0 && (
-              <div>
-                <p className={styles.deliveryInfo}>Itens solicitados para troca:</p>
-                {order.orderItems
-                  .filter(item => order.exchangeItems?.includes(item.id))
-                  .map(item => (
-                    <p key={item.id} className={styles.orderItem}>• {item.title}</p>
-                  ))
-                }
-              </div>
-            )}
+        {order.generatedCouponCode && (
+          <div className={styles.couponBox}>
+            Cupom de troca gerado com a diferença dos cupons: <strong>{order.generatedCouponCode}</strong>
           </div>
         )}
 
-        <div className={styles.actionRow}>
-          {order.orderStatus === "OPEN" && (
-            <button
-              className={styles.cancelButton}
-              onClick={() => openConfirmation("CANCELED", "Cancelar pedido", "Tem certeza que deseja cancelar este pedido?", true)}
-            >
-              Cancelar pedido
-            </button>
-          )}
-
-          {order.orderStatus === "IN_TRANSIT" && (
-            <button
-              className={styles.actionButton}
-              onClick={() => openConfirmation("DELIVERED", "Confirmar recebimento", "Confirma que você recebeu este pedido?")}
-            >
-              Confirmar recebimento
-            </button>
-          )}
-
-          {order.orderStatus === "DELIVERED" && (
-            <button
-              className={styles.actionButton}
-              onClick={openExchangeModal}
-            >
-              Solicitar troca
-            </button>
-          )}
-
-          {order.orderStatus === "EXCHANGE_ACCEPTED" && (
-            <button
-              className={styles.actionButton}
-              onClick={() => openConfirmation("ITEM_SHIPPED", "Informar despacho", "Confirma que você enviou o item para troca?")}
-            >
-              Informar despacho
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Modal de confirmação simples */}
-      {showModal && modalAction && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modal}>
-            <h3>{modalAction.title}</h3>
-            <p>{modalAction.message}</p>
-            <button
-              className={modalAction.isDanger ? styles.modalButtonDanger : styles.modalButton}
-              onClick={handleConfirmAction}
-            >
-              Confirmar
-            </button>
-            <button className={styles.modalButtonCancel} onClick={() => setShowModal(false)}>
-              Voltar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de troca com seleção de itens e quantidade */}
-      {showExchangeModal && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modal}>
-            <h3>Solicitar troca</h3>
-            <p>Selecione os itens que deseja trocar:</p>
-            {order.orderItems.map(item => (
-              <div key={item.id} className={styles.exchangeItemLabel}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={selectedExchangeItems.includes(item.id)}
-                    onChange={() => toggleExchangeItem(item.id)}
-                  />
-                  {item.title} (máx: {item.quantity})
-                </label>
-                {selectedExchangeItems.includes(item.id) && (
-                  <div className={styles.quantityControl}>
-                    <button
-                      className={styles.quantityButton}
-                      onClick={() => {
-                        const current = exchangeQuantities[item.id] || 1;
-                        if (current > 1) setExchangeQuantities({ ...exchangeQuantities, [item.id]: current - 1 });
-                      }}
-                    >
-                      −
-                    </button>
-                    <span className={styles.quantityValue}>{exchangeQuantities[item.id] || 1}</span>
-                    <button
-                      className={styles.quantityButton}
-                      onClick={() => {
-                        const current = exchangeQuantities[item.id] || 1;
-                        if (current < item.quantity) setExchangeQuantities({ ...exchangeQuantities, [item.id]: current + 1 });
-                      }}
-                    >
-                      +
-                    </button>
+        {/* Trocas e devoluções desta compra */}
+        {exchanges.length > 0 && (
+          <>
+            <p className={styles.sectionTitle}>Trocas solicitadas</p>
+            {exchanges.map(exchange => (
+              <div key={exchange.id} className={styles.exchangeCard}>
+                <div className={styles.orderHeader}>
+                  <span className={styles.itemName}>
+                    {exchange.wholeOrder ? "Devolução" : "Troca"} #{exchange.id}
+                  </span>
+                  <span className={`${styles.statusBadge} ${getStatusClass(exchange.status, styles)}`}>
+                    {translateStatus(exchange.status)}
+                  </span>
+                </div>
+                <p className={styles.infoText}>
+                  {exchange.items.map(item => `${item.title} × ${item.quantity}`).join(", ")} — {brl(exchange.value)}
+                </p>
+                {exchange.reason && <p className={styles.itemMeta}>Motivo: {exchange.reason}</p>}
+                {exchange.generatedCouponCode && (
+                  <div className={styles.couponBox}>
+                    Cupom de troca gerado: <strong>{exchange.generatedCouponCode}</strong> — {brl(exchange.value)}
                   </div>
                 )}
               </div>
             ))}
+          </>
+        )}
+
+        {/* RF0041/RN0043 - troca só para compras entregues */}
+        {order.status === "DELIVERED" && order.items.some(item => availableToExchange(item.bookId, item.quantity) > 0) && (
+          <div className={styles.exchangeForm}>
+            <p className={styles.sectionTitle}>Solicitar troca</p>
+            {order.items.map(item => {
+              const available = availableToExchange(item.bookId, item.quantity);
+              if (available <= 0) return null;
+              return (
+                <label key={item.bookId} className={styles.itemRow}>
+                  <span>
+                    <span className={styles.itemName}>{item.title}</span>{" "}
+                    <span className={styles.itemMeta}>(até {available})</span>
+                  </span>
+                  <select
+                    className={styles.exchangeInput}
+                    aria-label={`Quantidade de ${item.title} para troca`}
+                    value={exchangeQuantities[item.bookId] ?? 0}
+                    onChange={(e) => setExchangeQuantities({ ...exchangeQuantities, [item.bookId]: Number(e.target.value) })}
+                  >
+                    {Array.from({ length: available + 1 }, (_, quantity) => (
+                      <option key={quantity} value={quantity}>{quantity}</option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
             <textarea
-              className={styles.exchangeTextarea}
-              placeholder="Informe o motivo da troca..."
+              className={styles.exchangeInput}
+              placeholder="Motivo da troca (opcional)"
+              maxLength={500}
               value={exchangeReason}
               onChange={(e) => setExchangeReason(e.target.value)}
-              rows={3}
             />
-            <button className={styles.modalButton} onClick={handleSubmitExchange}>
-              Solicitar troca
-            </button>
-            <button className={styles.modalButtonCancel} onClick={() => setShowExchangeModal(false)}>
-              Cancelar
-            </button>
+            {exchangeError && <p className={styles.alertBox}>{exchangeError}</p>}
+            <div className={styles.exchangeActions}>
+              <button className={styles.primaryButton} disabled={submitting} onClick={() => handleRequestExchange(false)}>
+                Trocar itens selecionados
+              </button>
+              {exchanges.length === 0 && (
+                <button className={styles.secondaryButton} disabled={submitting} onClick={() => handleRequestExchange(true)}>
+                  Devolver compra inteira
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+        {exchangeSuccess && <div className={styles.couponBox}>{exchangeSuccess}</div>}
+      </div>
     </div>
   );
 }

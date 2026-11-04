@@ -1,5 +1,5 @@
 import { useCart } from "../hooks/useCart";
-import navbarStyles from '../styles/navbar.module.css';
+import navbarStyles from '../styles/Navbar.module.css';
 import { Link, useNavigate } from 'react-router-dom';
 
 function Navbar(){

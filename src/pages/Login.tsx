@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import loginStyles from "../styles/Login.module.css";
 import type { UserType } from "../types/login/User";
 import { loginCustomer } from "../services/customerService";
+import { loginAdmin } from "../services/adminAuthService";
 
 function Login() {
   const [clientCode, setClientCode] = useState("");
@@ -18,12 +19,24 @@ function Login() {
     
     setError(null);
 
+    // Perfil administrador: login real, que devolve o token de acesso às rotas do admin
     if (userType === "Admin") {
-      if (!password) {
-        setError("Preencha a senha.");
+      if (!clientCode || !password) {
+        setError("Preencha o usuário e a senha.");
         return;
       }
-      navigate("/admin");
+      setLoading(true);
+      try {
+        await loginAdmin(clientCode.trim(), password);
+        navigate("/admin");
+      } catch (err: unknown) {
+        const message = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
+        setError(message === 'Usuário ou senha de administrador incorretos'
+          ? 'Usuário ou senha de administrador incorretos.'
+          : 'Erro ao fazer login. Tente novamente.');
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -47,7 +60,7 @@ function Login() {
       // Salva o cliente no sessionStorage para uso nas outras páginas
       sessionStorage.setItem('customer', JSON.stringify(customer));
 
-      navigate("/catalogo");
+      navigate("/catalog");
     } catch (err: any) {
       const message = err.response?.data?.message;
       if (message === 'Código de cliente não encontrado') {

@@ -1,81 +1,118 @@
-import { useState } from "react";
-import { mockCustomers } from "../mocks/customer";
-import { mockOrders } from "../mocks/order";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Chart } from "react-google-charts";
+import { getAdminSession, clearAdminSession } from "../services/adminAuthService";
+import { getAnalyticsCategories, getSalesHistory, formatMoney, type SalesHistory } from "../services/analyticsService";
+import type { Customer } from "../types/customer/Customer";
+import { getCustomers, deactivateCustomer } from "../services/customerService";
 import type { OrderStatus } from "../types/order/OrderStatus";
-import styles from "../styles/admin.module.css";
-import { translateStatus, getNextStatuses, exchangeStatuses } from "../services/orderService";
+import type { AdminOrder, PlacedOrderPayment } from "../types/order/PlacedOrder";
+import type { AdminExchange } from "../types/order/Exchange";
+import styles from "../styles/Admin.module.css";
+import {
+  translateStatus, allOrderStatuses, exchangeStatuses, getAdminOrders, getAdminOrderAction,
+  runAdminOrderAction, apiErrorMessage,
+} from "../services/orderService";
+import { getAdminExchanges, authorizeExchange, receiveExchange } from "../services/exchangeService";
+import { getAdminStock, type StockPosition } from "../services/stockService";
 import { getStatusClass } from "../services/statusStyleService";
+import { brl, formatOrderDate } from "../services/orderFormat";
 
-
-
-
-
-
-const allChartMonths = [
-  { month: "Jan", date: "2026-01", "Ficção": 1200, "Suspense": 800, "Finanças": 400, "Autoajuda": 600, "Clássico": 300 },
-  { month: "Fev", date: "2026-02", "Ficção": 1500, "Suspense": 900, "Finanças": 350, "Autoajuda": 700, "Clássico": 250 },
-  { month: "Mar", date: "2026-03", "Ficção": 1100, "Suspense": 1200, "Finanças": 500, "Autoajuda": 550, "Clássico": 400 },
-  { month: "Abr", date: "2026-04", "Ficção": 1800, "Suspense": 1000, "Finanças": 600, "Autoajuda": 800, "Clássico": 350 },
-  { month: "Mai", date: "2026-05", "Ficção": 1400, "Suspense": 1100, "Finanças": 450, "Autoajuda": 650, "Clássico": 500 },
-  { month: "Jun", date: "2026-06", "Ficção": 1600, "Suspense": 950, "Finanças": 700, "Autoajuda": 900, "Clássico": 0 },
-  { month: "Jul", date: "2026-07", "Ficção": 2000, "Suspense": 1300, "Finanças": 550, "Autoajuda": 750, "Clássico": 600 },
-  { month: "Ago", date: "2026-08", "Ficção": 1700, "Suspense": 1150, "Finanças": 480, "Autoajuda": 850, "Clássico": 450 },
-];
-
-const allCategories = ["Ficção", "Suspense", "Finanças", "Autoajuda", "Clássico"];
+// Cor de cada categoria no gráfico (RNF0043: uma linha de cor distinta por categoria)
 const categoryColors: Record<string, string> = {
   "Ficção": "#1B4965", "Suspense": "#c0240f", "Finanças": "#2e7d32", "Autoajuda": "#d4a017", "Clássico": "#5A4436",
 };
+const fallbackColors = ["#6a1b9a", "#00838f", "#ef6c00", "#455a64"];
+
+// Período padrão da análise: os últimos 12 meses, do primeiro dia do mês até hoje
+function defaultPeriod(): { start: string; end: string } {
+  const today = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const start = new Date(today.getFullYear(), today.getMonth() - 11, 1);
+  return {
+    start: `${start.getFullYear()}-${pad(start.getMonth() + 1)}-01`,
+    end: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`,
+  };
+}
+
+type Tab = "clientes" | "pedidos" | "trocas" | "estoque" | "grafico";
+
+const tabs: { id: Tab; label: string; subtitle: string }[] = [
+  { id: "clientes", label: "Clientes", subtitle: "Consulte, filtre e gerencie o cadastro de clientes" },
+  { id: "pedidos", label: "Pedidos", subtitle: "Acompanhe e atualize o status das vendas" },
+  { id: "trocas", label: "Trocas", subtitle: "Autorize trocas e confirme o recebimento dos itens" },
+  { id: "estoque", label: "Estoque", subtitle: "Estoque físico e itens bloqueados em carrinhos e em compras em processamento" },
+  { id: "grafico", label: "Gráfico de Análise", subtitle: "Histórico de vendas por categoria no período selecionado" },
+];
+
+function describePayment(payment: PlacedOrderPayment): string {
+  const method = payment.method === "CREDIT_CARD"
+    ? `Cartão ${payment.brand} **** ${payment.lastFourDigits}`
+    : `Cupom ${payment.couponType === "PROMOTIONAL" ? "promocional" : "de troca"} ${payment.couponCode}`;
+  return `${method} — ${brl(payment.amount)}`;
+}
 
 function Admin() {
-  const [activeTab, setActiveTab] = useState<"clientes" | "pedidos" | "trocas" | "grafico">("clientes");
-  const [orders, setOrders] = useState(mockOrders);
+  const [activeTab, setActiveTab] = useState<Tab>("clientes");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // gráfico
-  const [chartStartDate, setChartStartDate] = useState("2026-01-01");
-  const [chartEndDate, setChartEndDate] = useState("2026-08-31");
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(["Ficção", "Suspense", "Finanças", "Autoajuda", "Clássico"]);
-  const [showExportModal, setShowExportModal] = useState(false);
+  // pedidos e trocas (API)
+  const [adminOrders, setAdminOrders] = useState<AdminOrder[]>([]);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatus | "">("");
+  const [adminExchanges, setAdminExchanges] = useState<AdminExchange[]>([]);
+  const [stockPositions, setStockPositions] = useState<StockPosition[]>([]);
+  const [exchangeStatusFilter, setExchangeStatusFilter] = useState<OrderStatus | "">("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // modal genérico
-  const [showModal, setShowModal] = useState(false);
-  const [modalAction, setModalAction] = useState<{
-    orderId: number;
-    newStatus: OrderStatus;
-    label: string;
-    isDanger: boolean;
-  } | null>(null);
+  // somente o perfil administrador acessa o painel (o login do admin devolve o token)
+  const navigate = useNavigate();
+  const [adminSession] = useState(getAdminSession);
+
+  // gráfico de análise (RF0055 / RNF0043)
+  const [chartStartDate, setChartStartDate] = useState(() => defaultPeriod().start);
+  const [chartEndDate, setChartEndDate] = useState(() => defaultPeriod().end);
+  const [chartCategories, setChartCategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [salesHistory, setSalesHistory] = useState<SalesHistory | null>(null);
+  const [chartError, setChartError] = useState<string | null>(null);
+  const [responseMs, setResponseMs] = useState<number | null>(null);
+
+  // modal genérico de confirmação de ação
+  const [confirmAction, setConfirmAction] = useState<{ label: string; run: () => Promise<void> } | null>(null);
+
+  // modal de aviso (substitui alert())
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
 
   // clientes
-  const [inactivatedClients, setInactivatedClients] = useState<number[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [allOrders, setAllOrders] = useState<AdminOrder[]>([]);
   const [showInactivateModal, setShowInactivateModal] = useState(false);
   const [inactivateClientId, setInactivateClientId] = useState<number | null>(null);
 
   // pedidos
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
 
-  // trocas
-  const [showStockModal, setShowStockModal] = useState(false);
-  const [stockModalOrderId, setStockModalOrderId] = useState<number | null>(null);
+  // trocas: confirmação de recebimento (RF0044)
+  const [receiveExchangeId, setReceiveExchangeId] = useState<number | null>(null);
   const [returnToStock, setReturnToStock] = useState(false);
-  const [generatedExchangeCoupons, setGeneratedExchangeCoupons] = useState<{ orderId: number; code: string; value: number }[]>([]);
 
-  // dados derivados do gráfico (DENTRO do componente, depois dos estados)
-  const startMonth = chartStartDate.slice(0, 7);
-  const endMonth = chartEndDate.slice(0, 7);
-  const filteredMonths = allChartMonths.filter(m => m.date >= startMonth && m.date <= endMonth);
+  // dados do gráfico: uma coluna por categoria, uma linha por mês (valores em reais)
+  const chartData: (string | number)[][] = salesHistory
+    ? [
+      ["Mês", ...salesHistory.series.map(serie => serie.category)],
+      ...salesHistory.months.map((month, index) => [month.label, ...salesHistory.series.map(serie => serie.values[index])]),
+    ]
+    : [];
+  const chartColors = salesHistory?.series.map((serie, index) =>
+    categoryColors[serie.category] ?? fallbackColors[index % fallbackColors.length]) ?? [];
 
-  const filteredChartData: (string | number)[][] = [
-    ["Mês", ...selectedCategories],
-    ...filteredMonths.map(m => [
-      m.month,
-      ...selectedCategories.map(cat => (m as Record<string, number | string>)[cat] as number),
-    ]),
-  ];
-
-  const filteredColors = selectedCategories.map(cat => categoryColors[cat]);
+  function changeTab(tab: Tab) {
+    setActiveTab(tab);
+    setSearchQuery("");
+    if (tab !== activeTab && tab !== "grafico") setLoading(true);
+  }
 
   function handleToggleCategory(category: string) {
     if (selectedCategories.includes(category)) {
@@ -86,336 +123,553 @@ function Admin() {
     }
   }
 
-  function openConfirmation(orderId: number, newStatus: OrderStatus, label: string, isDanger: boolean = false) {
-    setModalAction({ orderId, newStatus, label, isDanger });
-    setShowModal(true);
-  }
-
-  function handleConfirmAction() {
-    if (!modalAction) return;
-    setOrders(orders.map(order =>
-      order.id === modalAction.orderId
-        ? { ...order, orderStatus: modalAction.newStatus }
-        : order
-    ));
-    setShowModal(false);
-    setModalAction(null);
-  }
-
-  function handleOpenStockModal(orderId: number) {
-    setStockModalOrderId(orderId);
-    setReturnToStock(false);
-    setShowStockModal(true);
-  }
-
-  function handleConfirmItemReceived() {
-    if (!stockModalOrderId) return;
-    setOrders(orders.map(order =>
-      order.id === stockModalOrderId
-        ? { ...order, orderStatus: "ITEM_RECEIVED" as OrderStatus }
-        : order
-    ));
-    if (returnToStock) {
-      alert("Itens devolvidos ao estoque com sucesso.");
+  // Carrega clientes, pedidos ou trocas da API ao abrir a aba, mudar o filtro ou após uma ação.
+  // O indicador de carregamento é ligado por quem troca de aba ou de filtro.
+  useEffect(() => {
+    async function load() {
+      try {
+        if (activeTab === "clientes") {
+          const [loadedCustomers, loadedOrders] = await Promise.all([getCustomers(), getAdminOrders()]);
+          setCustomers(loadedCustomers);
+          setAllOrders(loadedOrders);
+        }
+        if (activeTab === "pedidos") setAdminOrders(await getAdminOrders(orderStatusFilter || undefined));
+        if (activeTab === "trocas") setAdminExchanges(await getAdminExchanges(exchangeStatusFilter || undefined));
+        if (activeTab === "estoque") setStockPositions(await getAdminStock());
+      } catch (err) {
+        setNotice({ title: "Erro", message: apiErrorMessage(err, "Não foi possível carregar os dados.") });
+      } finally {
+        setLoading(false);
+      }
     }
-    setShowStockModal(false);
-    setStockModalOrderId(null);
+    if (activeTab !== "grafico") load();
+  }, [activeTab, orderStatusFilter, exchangeStatusFilter, reloadKey]);
+
+  // Sem login de administrador, volta para a tela de login
+  useEffect(() => {
+    if (!adminSession) navigate("/", { replace: true });
+  }, [adminSession, navigate]);
+
+  // RF0055 - categorias disponíveis para comparação (todas selecionadas no início)
+  useEffect(() => {
+    if (activeTab !== "grafico" || chartCategories.length > 0) return;
+    async function loadCategories() {
+      try {
+        const categories = await getAnalyticsCategories();
+        setChartCategories(categories);
+        setSelectedCategories(categories);
+      } catch (err) {
+        setChartError(apiErrorMessage(err, "Não foi possível carregar as categorias."));
+      }
+    }
+    loadCategories();
+  }, [activeTab, chartCategories.length]);
+
+  // RF0055 - nova consulta sempre que o período ou as categorias mudam
+  useEffect(() => {
+    if (activeTab !== "grafico" || selectedCategories.length === 0 || !chartStartDate || !chartEndDate) return;
+    let current = true;
+    async function loadHistory() {
+      try {
+        const { history, durationMs } = await getSalesHistory(chartStartDate, chartEndDate, selectedCategories);
+        if (!current) return;
+        setSalesHistory(history);
+        setResponseMs(durationMs);
+        setChartError(null);
+      } catch (err) {
+        if (!current) return;
+        setSalesHistory(null);
+        setResponseMs(null);
+        setChartError(apiErrorMessage(err, "Não foi possível consultar o histórico de vendas."));
+      }
+    }
+    loadHistory();
+    // uma resposta antiga não sobrescreve a da consulta mais recente
+    return () => { current = false; };
+  }, [activeTab, chartStartDate, chartEndDate, selectedCategories]);
+
+  // RF0023 - inativar cliente (deixa de aparecer na listagem de clientes ativos)
+  async function handleInactivateCustomer() {
+    if (!inactivateClientId) return;
+    setBusy(true);
+    try {
+      await deactivateCustomer(inactivateClientId);
+      setNotice({ title: "Cliente inativado", message: "O cliente foi inativado com sucesso." });
+    } catch (err) {
+      setNotice({ title: "Não foi possível inativar", message: apiErrorMessage(err, "Tente novamente.") });
+    } finally {
+      setBusy(false);
+      setShowInactivateModal(false);
+      setInactivateClientId(null);
+      reload();
+    }
   }
 
-  function handleProcessExchange(orderId: number) {
-    const order = orders.find(o => o.id === orderId);
-    if (!order) return;
-    const exchangeValue = order.orderItems
-      .filter(item => order.exchangeItems?.includes(item.id))
-      .reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const couponCode = "TROCA-" + Date.now().toString().slice(-6);
-    setGeneratedExchangeCoupons([...generatedExchangeCoupons, {
-      orderId, code: couponCode, value: exchangeValue > 0 ? exchangeValue : order.totalAmount,
-    }]);
-    setOrders(orders.map(o =>
-      o.id === orderId ? { ...o, orderStatus: "EXCHANGE_PROCESSED" as OrderStatus } : o
-    ));
-    alert(`Troca processada! Cupom gerado: ${couponCode} — R$${(exchangeValue > 0 ? exchangeValue : order.totalAmount).toFixed(2)}`);
+  function reload() {
+    setReloadKey(key => key + 1);
   }
 
-  const filteredCustomers = mockCustomers.filter(c =>
+  // Executa a ação confirmada, mostra o resultado e recarrega a lista
+  async function handleConfirmAction() {
+    if (!confirmAction) return;
+    setBusy(true);
+    try {
+      await confirmAction.run();
+    } catch (err) {
+      setNotice({ title: "Não foi possível concluir", message: apiErrorMessage(err, "Tente novamente.") });
+    } finally {
+      setBusy(false);
+      setConfirmAction(null);
+      reload();
+    }
+  }
+
+  // RF0039 (despachar) e RF0040 (confirmar entrega)
+  function askOrderAction(order: AdminOrder) {
+    const next = getAdminOrderAction(order.status);
+    if (!next) return;
+    setConfirmAction({
+      label: `${next.label} do pedido #${order.id}`,
+      run: async () => {
+        const updated = await runAdminOrderAction(order.id, next.action);
+        setNotice({
+          title: "Status atualizado",
+          message: `O pedido #${order.id} agora está ${translateStatus(updated.status).toUpperCase()}.`,
+        });
+      },
+    });
+  }
+
+  // RF0042 - autorizar troca (o cliente é notificado)
+  function askAuthorizeExchange(exchange: AdminExchange) {
+    setConfirmAction({
+      label: `Autorizar a troca #${exchange.id}`,
+      run: async () => {
+        await authorizeExchange(exchange.id);
+        setNotice({ title: "Troca autorizada", message: "O cliente foi notificado da autorização." });
+      },
+    });
+  }
+
+  // RF0044/RF0045 - confirmar recebimento e gerar cupom de troca
+  async function handleConfirmItemReceived() {
+    if (!receiveExchangeId) return;
+    setBusy(true);
+    try {
+      const received = await receiveExchange(receiveExchangeId, returnToStock);
+      setNotice({
+        title: "Troca concluída",
+        message: `Cupom de troca gerado: ${received.generatedCoupon?.code} — ${brl(received.generatedCoupon?.value ?? 0)}` +
+          (returnToStock ? ". Retorno dos itens ao estoque registrado." : "."),
+      });
+    } catch (err) {
+      setNotice({ title: "Não foi possível concluir", message: apiErrorMessage(err, "Tente novamente.") });
+    } finally {
+      setBusy(false);
+      setReceiveExchangeId(null);
+      reload();
+    }
+  }
+
+  const filteredCustomers = customers.filter(c =>
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.cpf.includes(searchQuery) ||
     c.gender.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredOrders = orders.filter(order => {
-    const customer = mockCustomers.find(c => c.id === order.customerId);
+  const filteredOrders = adminOrders.filter(order => {
     const term = searchQuery.toLowerCase();
-    return order.id.toString().includes(term) || (customer && customer.name.toLowerCase().includes(term));
+    return order.id.toString().includes(term) || order.customer.name.toLowerCase().includes(term);
   });
 
-  const exchangeOrders = orders.filter(order => exchangeStatuses.includes(order.orderStatus));
+  const currentTab = tabs.find(t => t.id === activeTab)!;
+
+  // Sem login de administrador nada é exibido (o efeito acima redireciona para o login)
+  if (!adminSession) return null;
 
   return (
     <div className={styles.adminPage}>
-      <div className={styles.adminNavbar}>
-        <button className={`${styles.adminNavLink} ${activeTab === "clientes" ? styles.adminNavLinkActive : ""}`} onClick={() => { setActiveTab("clientes"); setSearchQuery(""); }}>Clientes</button>
-        <button className={`${styles.adminNavLink} ${activeTab === "pedidos" ? styles.adminNavLinkActive : ""}`} onClick={() => { setActiveTab("pedidos"); setSearchQuery(""); }}>Pedidos</button>
-        <button className={`${styles.adminNavLink} ${activeTab === "trocas" ? styles.adminNavLinkActive : ""}`} onClick={() => setActiveTab("trocas")}>Trocas</button>
-        <button className={`${styles.adminNavLink} ${activeTab === "grafico" ? styles.adminNavLinkActive : ""}`} onClick={() => setActiveTab("grafico")}>Gráfico de Análise</button>
-        <button className={styles.adminNavLink} onClick={() => { window.location.href = "/"; }}>Sair</button>
-      </div>
-
-      <h3 className={styles.adminTitle}>Painel Administrativo</h3>
-
-      {/* ABA CLIENTES */}
-      {activeTab === "clientes" && (
-        <div>
-          <input className={styles.searchInput} placeholder="Buscar por nome, e-mail, CPF ou gênero" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          {filteredCustomers.length === 0 && <p className={styles.noData}>Nenhum cliente encontrado.</p>}
-          {filteredCustomers.map(customer => {
-            const customerOrders = orders.filter(o => o.customerId === customer.id);
-            const totalPurchases = customerOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-            const orderCount = customerOrders.length;
-            const isInactivated = inactivatedClients.includes(customer.id);
-            let ranking = "Bronze";
-            if (totalPurchases > 500) ranking = "Ouro";
-            else if (totalPurchases > 200) ranking = "Prata";
-
-            return (
-              <div key={customer.id} className={styles.customerCard} style={isInactivated ? { opacity: 0.5 } : {}}>
-                <div className={styles.infoGrid}>
-                  <div><p className={styles.infoLabel}>Nome</p><p className={styles.infoValue}>{customer.name}</p></div>
-                  <div><p className={styles.infoLabel}>E-mail</p><p className={styles.infoValue}>{customer.email}</p></div>
-                  <div><p className={styles.infoLabel}>CPF</p><p className={styles.infoValue}>{customer.cpf}</p></div>
-                  <div><p className={styles.infoLabel}>Gênero</p><p className={styles.infoValue}>{customer.gender}</p></div>
-                  <div><p className={styles.infoLabel}>Total em compras</p><p className={styles.infoValue}>R${totalPurchases.toFixed(2)} ({orderCount} pedidos)</p></div>
-                  <div><p className={styles.infoLabel}>Ranking</p><span className={styles.statusBadge} style={{ backgroundColor: ranking === "Ouro" ? "#d4a017" : ranking === "Prata" ? "#757575" : "#8d6e63" }}>{ranking}</span></div>
-                </div>
-                <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                  <button className={styles.actionButton} onClick={() => { setActiveTab("pedidos"); setSearchQuery(customer.name); }}>Ver pedidos ({orderCount})</button>
-                  {!isInactivated ? (
-                    <button className={styles.denyButton} onClick={() => { setInactivateClientId(customer.id); setShowInactivateModal(true); }}>Inativar cliente</button>
-                  ) : (
-                    <button className={styles.actionButton} onClick={() => setInactivatedClients(inactivatedClients.filter(id => id !== customer.id))}>Reativar cliente</button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-          {showInactivateModal && inactivateClientId && (
-            <div className={styles.modalOverlay}><div className={styles.modal}>
-              <h3>Inativar cliente</h3><p>Tem certeza que deseja inativar este cliente?</p>
-              <button className={styles.denyButton} style={{ margin: "6px" }} onClick={() => { setInactivatedClients([...inactivatedClients, inactivateClientId]); setShowInactivateModal(false); setInactivateClientId(null); }}>Sim, inativar</button>
-              <button className={styles.modalButtonCancel} onClick={() => { setShowInactivateModal(false); setInactivateClientId(null); }}>Cancelar</button>
-            </div></div>
-          )}
+      <nav className={styles.adminNavbar}>
+        <span className={styles.adminBrand}>Bom Capítulo · Admin</span>
+        <div className={styles.adminTabs}>
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              className={`${styles.adminNavLink} ${activeTab === tab.id ? styles.adminNavLinkActive : ""}`}
+              onClick={() => changeTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-      )}
+        <button className={styles.logoutButton} onClick={() => { clearAdminSession(); navigate("/"); }}>Sair</button>
+      </nav>
 
-      {/* ABA PEDIDOS */}
-      {activeTab === "pedidos" && (
-        <div>
-          <input className={styles.searchInput} placeholder="Buscar por número do pedido ou nome do cliente" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          {filteredOrders.length === 0 && <p className={styles.noData}>Nenhum pedido encontrado.</p>}
-          {filteredOrders.map(order => {
-            const customer = mockCustomers.find(c => c.id === order.customerId);
-            const nextStatuses = getNextStatuses(order.orderStatus);
-            const isOrderExpanded = expandedOrderId === order.id;
-            return (
-              <div key={order.id} className={styles.orderCard}>
+      <main className={styles.adminContent}>
+        <h1 className={styles.adminTitle}>{currentTab.label}</h1>
+        <p className={styles.adminSubtitle}>{currentTab.subtitle}</p>
+
+        {/* ABA CLIENTES */}
+        {activeTab === "clientes" && (
+          <div>
+            <div className={styles.toolbar}>
+              <input className={styles.searchInput} placeholder="Buscar por nome, e-mail, CPF ou gênero" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              <span className={styles.resultCount}>{filteredCustomers.length} cliente(s)</span>
+            </div>
+            {loading && <p className={styles.noData}>Carregando...</p>}
+            {!loading && filteredCustomers.length === 0 && <p className={styles.noData}>Nenhum cliente encontrado.</p>}
+            {!loading && filteredCustomers.map(customer => {
+              // RF0025 / RN0027 - compras do cliente (reprovadas não contam no total e no ranking)
+              const orders = allOrders.filter(o => o.customer.id === customer.id);
+              const totalPurchases = orders.filter(o => o.status !== "REJECTED").reduce((sum, o) => sum + o.total, 0);
+              const orderCount = orders.length;
+              let ranking = "Bronze";
+              let rankingClass = styles.rankingBronze;
+              if (totalPurchases > 500) { ranking = "Ouro"; rankingClass = styles.rankingGold; }
+              else if (totalPurchases > 200) { ranking = "Prata"; rankingClass = styles.rankingSilver; }
+
+              return (
+                <div key={customer.id} className={styles.customerCard}>
+                  <div className={styles.infoGrid}>
+                    <div><p className={styles.infoLabel}>Nome</p><p className={styles.infoValue}>{customer.name}</p></div>
+                    <div><p className={styles.infoLabel}>E-mail</p><p className={styles.infoValue}>{customer.email}</p></div>
+                    <div><p className={styles.infoLabel}>CPF</p><p className={styles.infoValue}>{customer.cpf}</p></div>
+                    <div><p className={styles.infoLabel}>Gênero</p><p className={styles.infoValue}>{customer.gender}</p></div>
+                    <div><p className={styles.infoLabel}>Total em compras</p><p className={styles.infoValue}>{brl(totalPurchases)} ({orderCount} pedidos)</p></div>
+                    <div><p className={styles.infoLabel}>Ranking</p><span className={`${styles.statusBadge} ${rankingClass}`}>{ranking}</span></div>
+                  </div>
+                  <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
+                    <button className={styles.ghostButton} onClick={() => { changeTab("pedidos"); setSearchQuery(customer.name); }}>Ver pedidos ({orderCount})</button>
+                    <button className={styles.denyButton} onClick={() => { setInactivateClientId(customer.id); setShowInactivateModal(true); }}>Inativar cliente</button>
+                  </div>
+                </div>
+              );
+            })}
+            {showInactivateModal && inactivateClientId && (
+              <div className={styles.modalOverlay}><div className={styles.modal}>
+                <h3>Inativar cliente</h3>
+                <p>Tem certeza que deseja inativar este cliente?</p>
+                <div className={styles.modalActions}>
+                  <button className={styles.denyButton} disabled={busy} onClick={handleInactivateCustomer}>Sim, inativar</button>
+                  <button className={styles.modalButtonCancel} onClick={() => { setShowInactivateModal(false); setInactivateClientId(null); }}>Cancelar</button>
+                </div>
+              </div></div>
+            )}
+          </div>
+        )}
+
+        {/* ABA PEDIDOS */}
+        {activeTab === "pedidos" && (
+          <div>
+            <div className={styles.toolbar}>
+              <input className={styles.searchInput} placeholder="Buscar por número do pedido ou nome do cliente" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              <select className={styles.dateInput} aria-label="Filtrar pedidos por status" value={orderStatusFilter} onChange={(e) => { setLoading(true); setOrderStatusFilter(e.target.value as OrderStatus | ""); }}>
+                <option value="">Todos os status</option>
+                {allOrderStatuses.map(status => <option key={status} value={status}>{translateStatus(status)}</option>)}
+              </select>
+              <span className={styles.resultCount}>{filteredOrders.length} pedido(s)</span>
+            </div>
+            {loading && <p className={styles.noData}>Carregando...</p>}
+            {!loading && filteredOrders.length === 0 && <p className={styles.noData}>Nenhum pedido encontrado.</p>}
+            {!loading && filteredOrders.map(order => {
+              const next = getAdminOrderAction(order.status);
+              const isOrderExpanded = expandedOrderId === order.id;
+              return (
+                <div key={order.id} className={styles.orderCard}>
+                  <div className={styles.orderHeader}>
+                    <div>
+                      <span className={styles.orderId}>Pedido #{order.id}</span>
+                      <span className={styles.orderDate}> — {formatOrderDate(order)}</span>
+                    </div>
+                    <span className={`${styles.statusBadge} ${getStatusClass(order.status, styles)}`}>{translateStatus(order.status)}</span>
+                  </div>
+                  <p className={styles.customerInfo}>Cliente: {order.customer.name} — {order.customer.email}</p>
+                  <div className={styles.orderItems}>
+                    {order.items.map(item => (
+                      <p key={item.bookId} className={styles.orderItem}>{item.title} — Qtd: {item.quantity} — {brl(item.unitPrice * item.quantity)}</p>
+                    ))}
+                  </div>
+                  <p className={styles.orderTotal}>Total: {brl(order.total)}</p>
+                  {order.status === "REJECTED" && order.statusReason && (
+                    <p className={styles.exchangeReason}>Motivo da reprovação: {order.statusReason}</p>
+                  )}
+                  {/* RN0037/RN0038 - a validação do pagamento é feita pelo sistema */}
+                  {order.status === "PROCESSING" && (
+                    <p className={styles.customerInfo}>Aguardando a validação automática do pagamento pelo sistema.</p>
+                  )}
+
+                  {isOrderExpanded && (
+                    <div className={styles.detailsPanel}>
+                      <p className={styles.sectionTitle}>Forma de pagamento</p>
+                      {order.payments.map((payment, index) => (
+                        <p key={index} className={styles.customerInfo}>{describePayment(payment)}</p>
+                      ))}
+                      {order.generatedCouponCode && (
+                        <p className={styles.customerInfo}>Cupom de troca gerado com a diferença dos cupons: {order.generatedCouponCode}</p>
+                      )}
+                      <p className={styles.sectionTitle}>Endereço de entrega</p>
+                      <p className={styles.customerInfo}>{order.deliveryAddress.streetType} {order.deliveryAddress.street}, {order.deliveryAddress.number}{order.deliveryAddress.complement ? ` — ${order.deliveryAddress.complement}` : ""}</p>
+                      <p className={styles.customerInfo}>{order.deliveryAddress.neighborhood} — {order.deliveryAddress.city}, {order.deliveryAddress.state}</p>
+                      <p className={styles.customerInfo}>CEP: {order.deliveryAddress.zipCode}</p>
+                      <p className={styles.sectionTitle}>Valores</p>
+                      <p className={styles.customerInfo}>Subtotal: {brl(order.subtotal)} — Frete: {brl(order.freight)}</p>
+                    </div>
+                  )}
+
+                  <div className={styles.statusActions}>
+                    <button className={styles.ghostButton} onClick={() => setExpandedOrderId(isOrderExpanded ? null : order.id)}>
+                      {isOrderExpanded ? "Ocultar detalhes" : "Ver detalhes"}
+                    </button>
+                    {next && (
+                      <button className={styles.actionButton} disabled={busy} onClick={() => askOrderAction(order)}>{next.label}</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ABA TROCAS */}
+        {activeTab === "trocas" && (
+          <div>
+            <div className={styles.toolbar}>
+              <select className={styles.dateInput} aria-label="Filtrar trocas por status" value={exchangeStatusFilter} onChange={(e) => { setLoading(true); setExchangeStatusFilter(e.target.value as OrderStatus | ""); }}>
+                <option value="">Todas as trocas</option>
+                {exchangeStatuses.map(status => <option key={status} value={status}>{translateStatus(status)}</option>)}
+              </select>
+              <span className={styles.resultCount}>{adminExchanges.length} troca(s)</span>
+            </div>
+            {loading && <p className={styles.noData}>Carregando...</p>}
+            {!loading && adminExchanges.length === 0 && <p className={styles.noData}>Nenhuma troca encontrada.</p>}
+            {!loading && adminExchanges.map(exchange => (
+              <div key={exchange.id} className={styles.orderCard}>
                 <div className={styles.orderHeader}>
                   <div>
-                    <span className={styles.orderId}>Pedido #{order.id}</span>
-                    <span className={styles.orderDate}> — {order.date.split("-").reverse().join("/")} às {order.hour}</span>
+                    <span className={styles.orderId}>Troca #{exchange.id} — Pedido #{exchange.orderId}</span>
+                    <span className={styles.orderDate}> — {formatOrderDate(exchange)}</span>
                   </div>
-                  <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus, styles)}`}>{translateStatus(order.orderStatus)}</span>
+                  <span className={`${styles.statusBadge} ${getStatusClass(exchange.status, styles)}`}>{translateStatus(exchange.status)}</span>
                 </div>
-                {customer && <p className={styles.customerInfo}>Cliente: {customer.name} — {customer.email}</p>}
+                <p className={styles.customerInfo}>Cliente: {exchange.customer.name} — {exchange.customer.email}</p>
+                {exchange.wholeOrder && <p className={styles.exchangeReason}>Devolução da compra inteira</p>}
                 <div className={styles.orderItems}>
-                  {order.orderItems.map(item => (
-                    <p key={item.id} className={styles.orderItem}>{item.title} — Qtd: {item.quantity} — R${(item.unitPrice * item.quantity).toFixed(2)}</p>
+                  {exchange.items.map(item => (
+                    <p key={item.bookId} className={`${styles.orderItem} ${styles.exchangeItem}`}>
+                      ⟲ {item.title} — Qtd: {item.quantity} — {brl(item.unitPrice * item.quantity)}
+                    </p>
                   ))}
                 </div>
-                <p className={styles.orderTotal}>Total: R${order.totalAmount.toFixed(2)}</p>
-                <button className={styles.actionButton} style={{ marginTop: "8px" }} onClick={() => setExpandedOrderId(isOrderExpanded ? null : order.id)}>
-                  {isOrderExpanded ? "Ocultar detalhes" : "Ver detalhes"}
-                </button>
-                {isOrderExpanded && (
-                  <div style={{ marginTop: "12px", padding: "12px", backgroundColor: "#F5EFE0", borderRadius: "6px" }}>
-                    <p className={styles.sectionTitle}>Forma de pagamento</p>
-                    {order.paymentEntries.map(entry => (
-                      <p key={entry.id} className={styles.customerInfo}>
-                        {entry.method === "CREDIT_CARD" ? "Cartão de crédito" : "Cupom"}
-                        {entry.creditCardId && (() => { const card = customer?.creditCards.find(c => c.id === entry.creditCardId); return card ? ` — ${card.brand} **** ${card.lastFourDigits}` : ""; })()}
-                        {" — R$" + entry.amount.toFixed(2)}
-                      </p>
-                    ))}
-                    <p className={styles.sectionTitle}>Endereço de entrega</p>
-                    <p className={styles.customerInfo}>{order.deliveryAddress.identifierName} — {order.deliveryAddress.streetType} {order.deliveryAddress.street}, {order.deliveryAddress.number}</p>
-                    <p className={styles.customerInfo}>{order.deliveryAddress.neighborhood} — {order.deliveryAddress.city}, {order.deliveryAddress.state}</p>
-                    <p className={styles.customerInfo}>CEP: {order.deliveryAddress.zipCode}</p>
-                    <p className={styles.sectionTitle}>Datas</p>
-                    <p className={styles.customerInfo}>Data do pedido: {order.date.split("-").reverse().join("/")} às {order.hour}</p>
-                    <p className={styles.customerInfo}>Data de pagamento: {order.orderStatus !== "OPEN" && order.orderStatus !== "CANCELED" ? order.date.split("-").reverse().join("/") : "Pendente"}</p>
-                    <p className={styles.customerInfo}>Data de entrega: {["DELIVERED", "EXCHANGE_REQUESTED", "EXCHANGE_ACCEPTED", "EXCHANGE_DENIED", "ITEM_SHIPPED", "ITEM_RECEIVED", "EXCHANGE_PROCESSED"].includes(order.orderStatus) ? "Entregue" : "Pendente"}</p>
-                    {order.exchangeReason && (
-                      <div>
-                        <p className={styles.sectionTitle}>Informações da troca</p>
-                        <p className={styles.customerInfo} style={{ color: "#e65100", fontStyle: "italic" }}>Motivo: {order.exchangeReason}</p>
-                        {order.exchangeItems && order.exchangeItems.length > 0 && (
-                          <p className={styles.customerInfo}>Itens para troca: {order.orderItems.filter(item => order.exchangeItems?.includes(item.id)).map(item => item.title).join(", ")}</p>
-                        )}
-                      </div>
+                {exchange.reason && <p className={styles.exchangeReason}>Motivo: {exchange.reason}</p>}
+                <div className={styles.detailsPanel}>
+                  <p className={styles.sectionTitle}>Pagamento original</p>
+                  {exchange.order.payments.map((payment, index) => (
+                    <p key={index} className={styles.customerInfo}>{describePayment(payment)}</p>
+                  ))}
+                  <p className={styles.sectionTitle}>Endereço de entrega</p>
+                  <p className={styles.customerInfo}>{exchange.order.deliveryAddress.streetType} {exchange.order.deliveryAddress.street}, {exchange.order.deliveryAddress.number} — {exchange.order.deliveryAddress.city}, {exchange.order.deliveryAddress.state}</p>
+                  {exchange.returnToStock !== null && (
+                    <>
+                      <p className={styles.sectionTitle}>Estoque</p>
+                      <p className={styles.customerInfo}>{exchange.returnToStock ? "Itens retornaram ao estoque" : "Itens não retornaram ao estoque"}</p>
+                    </>
+                  )}
+                </div>
+                <p className={styles.orderTotal}>Valor do cupom de troca: {brl(exchange.value)}</p>
+                {exchange.generatedCouponCode && (
+                  <div className={styles.couponBox}>
+                    <p className={styles.couponTitle}>Cupom de troca gerado!</p>
+                    <p className={styles.couponCode}>Código: {exchange.generatedCouponCode} — Valor: {brl(exchange.value)}</p>
+                  </div>
+                )}
+                {(exchange.status === "IN_EXCHANGE" || exchange.status === "EXCHANGE_AUTHORIZED") && (
+                  <div className={styles.statusActions}>
+                    <span className={styles.statusLabel}>Ações</span>
+                    {exchange.status === "IN_EXCHANGE" && (
+                      <button className={styles.actionButton} disabled={busy} onClick={() => askAuthorizeExchange(exchange)}>Autorizar troca</button>
+                    )}
+                    {exchange.status === "EXCHANGE_AUTHORIZED" && (
+                      <button className={styles.actionButton} disabled={busy} onClick={() => { setReceiveExchangeId(exchange.id); setReturnToStock(false); }}>Confirmar recebimento dos itens</button>
                     )}
                   </div>
                 )}
-                {nextStatuses.length > 0 && (
-                  <div className={styles.statusActions}>
-                    <span className={styles.statusLabel}>Ações:</span>
-                    {nextStatuses.map(next => (
-                      <button key={next.status} className={next.isDanger ? styles.denyButton : styles.actionButton} onClick={() => openConfirmation(order.id, next.status, next.label, next.isDanger || false)}>{next.label}</button>
-                    ))}
-                  </div>
-                )}
               </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* ABA TROCAS */}
-      {activeTab === "trocas" && (
-        <div>
-          {exchangeOrders.length === 0 && <p className={styles.noData}>Nenhuma troca em andamento.</p>}
-          {exchangeOrders.map(order => {
-            const customer = mockCustomers.find(c => c.id === order.customerId);
-            const nextStatuses = getNextStatuses(order.orderStatus);
-            const generatedCoupon = generatedExchangeCoupons.find(c => c.orderId === order.id);
-            return (
-              <div key={order.id} className={styles.orderCard}>
-                <div className={styles.orderHeader}>
-                  <div>
-                    <span className={styles.orderId}>Pedido #{order.id}</span>
-                    <span className={styles.orderDate}> — {order.date.split("-").reverse().join("/")} às {order.hour}</span>
-                  </div>
-                  <span className={`${styles.statusBadge} ${getStatusClass(order.orderStatus, styles)}`}>{translateStatus(order.orderStatus)}</span>
+            ))}
+            {receiveExchangeId && (
+              <div className={styles.modalOverlay}><div className={styles.modal}>
+                <h3>Confirmar recebimento dos itens</h3>
+                <p>Os itens da troca #{receiveExchangeId} foram recebidos? Um cupom de troca será gerado para o cliente.</p>
+                <label className={styles.modalCheckbox}>
+                  <input type="checkbox" checked={returnToStock} onChange={() => setReturnToStock(!returnToStock)} />
+                  Retornar itens ao estoque
+                </label>
+                <div className={styles.modalActions}>
+                  <button className={styles.modalButton} disabled={busy} onClick={handleConfirmItemReceived}>Confirmar recebimento</button>
+                  <button className={styles.modalButtonCancel} onClick={() => setReceiveExchangeId(null)}>Cancelar</button>
                 </div>
-                {customer && <p className={styles.customerInfo}>Cliente: {customer.name} — {customer.email}</p>}
-                <div className={styles.orderItems}>
-                  {order.orderItems.map(item => {
-                    const isExchangeItem = order.exchangeItems?.includes(item.id);
+              </div></div>
+            )}
+          </div>
+        )}
+
+        {/* ABA ESTOQUE - RF0053/RF0054, RN0028, RN0044 */}
+        {activeTab === "estoque" && (
+          <div>
+            <div className={styles.toolbar}>
+              <span className={styles.resultCount}>{stockPositions.length} livro(s)</span>
+              <button className={styles.ghostButton} onClick={() => { setLoading(true); reload(); }}>Atualizar</button>
+            </div>
+            {loading && <p className={styles.noData}>Carregando...</p>}
+            {!loading && (
+              <table className={styles.stockTable}>
+                <thead>
+                  <tr>
+                    <th>Livro</th>
+                    <th>Estoque físico</th>
+                    <th>Reservado em carrinhos</th>
+                    <th>Bloqueado em compras em processamento</th>
+                    <th>Disponível para venda</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stockPositions.map(position => (
+                    <tr key={position.bookId} data-book-id={position.bookId}>
+                      <td>{position.title}</td>
+                      <td>{position.quantity}</td>
+                      <td>{position.reserved}</td>
+                      <td className={position.blocked > 0 ? styles.stockHighlight : ""}>{position.blocked}</td>
+                      <td>{position.available}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+
+        {/* ABA GRÁFICO - RF0055 / RNF0043 / RNF0011 */}
+        {activeTab === "grafico" && (
+          <div>
+            <div className={styles.filterPanel}>
+              <div className={styles.filterGroup}>
+                <label className={styles.infoLabel} htmlFor="chart-start">Data início</label>
+                <input id="chart-start" className={styles.dateInput} type="date" value={chartStartDate} onChange={(e) => setChartStartDate(e.target.value)} />
+              </div>
+              <div className={styles.filterGroup}>
+                <label className={styles.infoLabel} htmlFor="chart-end">Data fim</label>
+                <input id="chart-end" className={styles.dateInput} type="date" value={chartEndDate} onChange={(e) => setChartEndDate(e.target.value)} />
+              </div>
+              <div className={styles.filterGroup}>
+                <p className={styles.infoLabel}>Categorias para comparação</p>
+                <div className={styles.categoryList}>
+                  {chartCategories.map((cat, index) => {
+                    const isSelected = selectedCategories.includes(cat);
                     return (
-                      <p key={item.id} className={styles.orderItem} style={isExchangeItem ? { color: "#e65100", fontWeight: "bold" } : {}}>
-                        {isExchangeItem && "⟲ "}{item.title} — Qtd: {item.quantity} — R${(item.unitPrice * item.quantity).toFixed(2)}
-                      </p>
+                      <label key={cat} className={`${styles.categoryChip} ${isSelected ? styles.categoryChipActive : ""}`}>
+                        <input type="checkbox" checked={isSelected} onChange={() => handleToggleCategory(cat)} />
+                        <span className={styles.colorSwatch} style={{ backgroundColor: categoryColors[cat] ?? fallbackColors[index % fallbackColors.length] }}></span>
+                        {cat}
+                      </label>
                     );
                   })}
                 </div>
-                {order.exchangeReason && <p className={styles.customerInfo} style={{ color: "#e65100", fontStyle: "italic" }}>Motivo: {order.exchangeReason}</p>}
-                <div style={{ marginTop: "12px", padding: "12px", backgroundColor: "#F5EFE0", borderRadius: "6px" }}>
-                  <p className={styles.sectionTitle}>Pagamento original</p>
-                  {order.paymentEntries.map(entry => (
-                    <p key={entry.id} className={styles.customerInfo}>{entry.method === "CREDIT_CARD" ? "Cartão de crédito" : "Cupom"} — R${entry.amount.toFixed(2)}</p>
-                  ))}
-                  <p className={styles.sectionTitle}>Endereço de entrega</p>
-                  <p className={styles.customerInfo}>{order.deliveryAddress.streetType} {order.deliveryAddress.street}, {order.deliveryAddress.number} — {order.deliveryAddress.city}, {order.deliveryAddress.state}</p>
-                  <p className={styles.sectionTitle}>Datas</p>
-                  <p className={styles.customerInfo}>Data do pedido: {order.date.split("-").reverse().join("/")}</p>
-                </div>
-                <p className={styles.orderTotal}>Total do pedido: R${order.totalAmount.toFixed(2)}</p>
-                {generatedCoupon && (
-                  <div style={{ padding: "12px", backgroundColor: "#388e3c", color: "#F5EFE0", borderRadius: "6px", marginTop: "12px", textAlign: "center" }}>
-                    <p style={{ margin: "0", fontWeight: "bold" }}>Cupom de troca gerado!</p>
-                    <p style={{ margin: "4px 0 0" }}>Código: {generatedCoupon.code} — Valor: R${generatedCoupon.value.toFixed(2)}</p>
-                  </div>
-                )}
-                <div className={styles.statusActions}>
-                  {nextStatuses.length > 0 && (
-                    <>
-                      <span className={styles.statusLabel}>Ações:</span>
-                      {nextStatuses.map(next => (
-                        <button key={next.status} className={next.isDanger ? styles.denyButton : styles.actionButton} onClick={() => openConfirmation(order.id, next.status, next.label, next.isDanger || false)}>{next.label}</button>
-                      ))}
-                    </>
-                  )}
-                  {order.orderStatus === "ITEM_SHIPPED" && (
-                    <button className={styles.actionButton} onClick={() => handleOpenStockModal(order.id)}>Confirmar recebimento do item</button>
-                  )}
-                  {order.orderStatus === "ITEM_RECEIVED" && !generatedCoupon && (
-                    <button className={styles.actionButton} onClick={() => handleProcessExchange(order.id)}>Processar troca e gerar cupom</button>
-                  )}
-                </div>
               </div>
-            );
-          })}
-          {showStockModal && stockModalOrderId && (
-            <div className={styles.modalOverlay}><div className={styles.modal}>
-              <h3>Confirmar recebimento dos itens</h3><p>Os itens de troca foram recebidos?</p>
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", margin: "16px 0", fontSize: "14px", color: "#3E2A20" }}>
-                <input type="checkbox" checked={returnToStock} onChange={() => setReturnToStock(!returnToStock)} />Retornar itens ao estoque
-              </label>
-              <button className={styles.modalButton} onClick={handleConfirmItemReceived}>Confirmar recebimento</button>
-              <button className={styles.modalButtonCancel} onClick={() => { setShowStockModal(false); setStockModalOrderId(null); }}>Cancelar</button>
-            </div></div>
-          )}
-        </div>
-      )}
+            </div>
 
-      {/* ABA GRÁFICO */}
-      {activeTab === "grafico" && (
-        <div>
-          <h4 className={styles.sectionTitle}>Análise de Vendas por Categoria</h4>
-          <div style={{ display: "flex", gap: "16px", alignItems: "center", marginBottom: "16px", flexWrap: "wrap" }}>
-          <div>
-            <p className={styles.infoLabel}>Data início</p>
-            <input className={styles.searchInput} type="date" value={chartStartDate} onChange={(e) => setChartStartDate(e.target.value)} style={{ marginBottom: 0, maxWidth: "200px" }} />
-          </div>
-          <div>
-            <p className={styles.infoLabel}>Data fim</p>
-            <input className={styles.searchInput} type="date" value={chartEndDate} onChange={(e) => setChartEndDate(e.target.value)} style={{ marginBottom: 0, maxWidth: "200px" }} />
-          </div>
-        </div>
-        <div style={{ marginBottom: "16px" }}>
-          <p className={styles.infoLabel}>Categorias para comparação:</p>
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "8px" }}>
-            {allCategories.map(cat => (
-              <label key={cat} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "14px", color: "#3E2A20", cursor: "pointer" }}>
-                <input type="checkbox" checked={selectedCategories.includes(cat)} onChange={() => handleToggleCategory(cat)} />
-                <span style={{ width: "12px", height: "12px", backgroundColor: categoryColors[cat], borderRadius: "2px", display: "inline-block" }}></span>
-                {cat}
-              </label>
-            ))}
-          </div>
-        </div>
-          <div className={styles.chartContainer}>
-            {filteredChartData.length > 1 ? (
-              <Chart chartType="LineChart" width="100%" height="400px" data={filteredChartData} options={{
-                title: "Vendas Mensais por Categoria (R$)", curveType: "function", backgroundColor: "white",
-                legend: { position: "bottom" }, hAxis: { title: "Mês" },
-                vAxis: { title: "Vendas (R$)", format: "R$ #,##0", minValue: 0 },
-                colors: filteredColors, tooltip: { textStyle: { color: "#3E2A20" } },
-              }} />
-            ) : (
-              <p className={styles.noData}>Nenhum dado encontrado para o período selecionado.</p>
+            <p className={styles.chartHint}>
+              Valor total das vendas em reais, por mês, considerando somente compras ENTREGUE.
+            </p>
+
+            {chartError && <p className={styles.chartError} role="alert">{chartError}</p>}
+
+            <div className={styles.chartContainer} data-testid="sales-chart">
+              {salesHistory && chartData.length > 1 ? (
+                <Chart
+                  chartType="LineChart"
+                  width="100%"
+                  height="400px"
+                  data={chartData}
+                  chartLanguage="pt-BR"
+                  formatters={salesHistory.series.map((_, index) => ({
+                    type: "NumberFormat" as const,
+                    column: index + 1,
+                    options: { prefix: "R$ ", decimalSymbol: ",", groupingSymbol: ".", fractionDigits: 2 },
+                  }))}
+                  options={{
+                    title: "Vendas mensais por categoria (R$)",
+                    backgroundColor: "white",
+                    legend: { position: "bottom" },
+                    hAxis: { title: "Mês/ano" },
+                    vAxis: { title: "Vendas (R$)", format: "R$ #,##0", minValue: 0 },
+                    colors: chartColors,
+                    pointSize: 5,
+                    tooltip: { textStyle: { color: "#3E2A20" } },
+                  }}
+                />
+              ) : (
+                !chartError && <p className={styles.noData}>Carregando o histórico de vendas...</p>
+              )}
+            </div>
+
+            {salesHistory && (
+              <>
+                {/* Mesmos valores do gráfico, para conferência */}
+                <div className={styles.tableScroll}>
+                  <table className={styles.stockTable} data-testid="sales-table">
+                    <thead>
+                      <tr>
+                        <th>Mês</th>
+                        {salesHistory.series.map(serie => <th key={serie.category}>{serie.category}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {salesHistory.months.map((month, index) => (
+                        <tr key={month.key} data-month={month.key}>
+                          <td>{month.label}</td>
+                          {salesHistory.series.map(serie => (
+                            <td key={serie.category} data-category={serie.category}>{formatMoney(serie.values[index])}</td>
+                          ))}
+                        </tr>
+                      ))}
+                      <tr data-month="total">
+                        <td><strong>Total</strong></td>
+                        {salesHistory.series.map(serie => (
+                          <td key={serie.category} data-category={serie.category}><strong>{formatMoney(serie.total)}</strong></td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                {responseMs !== null && (
+                  <p className={styles.chartHint} data-testid="response-time">Consulta respondida em {responseMs} ms</p>
+                )}
+              </>
             )}
           </div>
-          <button className={styles.actionButton} style={{ marginTop: "16px" }} onClick={() => setShowExportModal(true)}>Exportar dados</button>
-          {showExportModal && (
-            <div className={styles.modalOverlay}><div className={styles.modal}>
-              <h3>Exportar dados do gráfico</h3>
-              <p>Deseja exportar os dados do período {chartStartDate.split("-").reverse().join("/")} a {chartEndDate.split("-").reverse().join("/")} para as categorias: {selectedCategories.join(", ")}?</p>
-              <p style={{ fontSize: "13px", color: "#5A4436" }}>O arquivo será gerado em formato de planilha (.xlsx)</p>
-              <button className={styles.modalButton} onClick={() => { setShowExportModal(false); alert("Exportação realizada com sucesso! O arquivo foi salvo."); }}>Confirmar exportação</button>
-              <button className={styles.modalButtonCancel} onClick={() => setShowExportModal(false)}>Cancelar</button>
-            </div></div>
-          )}
-        </div>
+        )}
+      </main>
+
+      {/* MODAL DE CONFIRMAÇÃO DE AÇÃO */}
+      {confirmAction && (
+        <div className={styles.modalOverlay}><div className={styles.modal}>
+          <h3>Confirmar ação</h3>
+          <p>Deseja executar: "{confirmAction.label}"?</p>
+          <div className={styles.modalActions}>
+            <button className={styles.modalButton} disabled={busy} onClick={handleConfirmAction}>Confirmar</button>
+            <button className={styles.modalButtonCancel} onClick={() => setConfirmAction(null)}>Cancelar</button>
+          </div>
+        </div></div>
       )}
 
-      {/* MODAL GENÉRICO */}
-      {showModal && modalAction && (
+      {/* MODAL DE AVISO (substitui alert()) */}
+      {notice && (
         <div className={styles.modalOverlay}><div className={styles.modal}>
-          <h3>Confirmar ação</h3><p>Deseja executar: "{modalAction.label}"?</p>
-          <button className={styles.modalButton} onClick={handleConfirmAction}>Confirmar</button>
-          <button className={styles.modalButtonCancel} onClick={() => setShowModal(false)}>Cancelar</button>
+          <h3>{notice.title}</h3>
+          <p>{notice.message}</p>
+          <div className={styles.modalActions}>
+            <button className={styles.modalButton} onClick={() => setNotice(null)}>ok</button>
+          </div>
         </div></div>
       )}
     </div>
