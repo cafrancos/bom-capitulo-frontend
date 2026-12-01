@@ -1,4 +1,4 @@
-import { mockBooks } from "../mocks/books";
+import type { Book } from "../types/book/Book";
 import type { CartItem } from "../types/cart/CartItem";
 
 // RF0034 - Cálculo do frete
@@ -32,13 +32,13 @@ export function isValidState(state: string): boolean {
   return REGIONS.some(region => region.states.includes(uf));
 }
 
-export function calculateFreight(items: CartItem[], state: string): FreightQuote | null {
+export function calculateFreight(items: CartItem[], state: string, books: Book[]): FreightQuote | null {
   const uf = state.trim().toUpperCase();
   const region = REGIONS.find(r => r.states.includes(uf));
   if (!region) return null;
 
   const totalWeight = round(items.reduce((sum, item) => {
-    const book = mockBooks.find(b => b.id === item.bookId);
+    const book = books.find(b => b.id === item.bookId);
     return sum + (book ? book.dimensions.weight * item.quantity : 0);
   }, 0));
 

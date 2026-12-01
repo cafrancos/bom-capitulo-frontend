@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Chart } from "react-google-charts";
+import DateField from "../components/DateField";
+import AdminChatbot from "../components/AdminChatbot";
+import AdminBooks from "../components/AdminBooks";
 import { getAdminSession, clearAdminSession } from "../services/adminAuthService";
 import { getAnalyticsCategories, getSalesHistory, formatMoney, type SalesHistory } from "../services/analyticsService";
 import type { Customer } from "../types/customer/Customer";
@@ -35,14 +38,16 @@ function defaultPeriod(): { start: string; end: string } {
   };
 }
 
-type Tab = "clientes" | "pedidos" | "trocas" | "estoque" | "grafico";
+type Tab = "clientes" | "livros" | "pedidos" | "trocas" | "estoque" | "grafico" | "chatbot";
 
 const tabs: { id: Tab; label: string; subtitle: string }[] = [
   { id: "clientes", label: "Clientes", subtitle: "Consulte, filtre e gerencie o cadastro de clientes" },
+  { id: "livros", label: "Livros", subtitle: "Cadastre, consulte, altere, inative e ative livros, e registre entradas em estoque" },
   { id: "pedidos", label: "Pedidos", subtitle: "Acompanhe e atualize o status das vendas" },
   { id: "trocas", label: "Trocas", subtitle: "Autorize trocas e confirme o recebimento dos itens" },
   { id: "estoque", label: "Estoque", subtitle: "Estoque físico e itens bloqueados em carrinhos e em compras em processamento" },
   { id: "grafico", label: "Gráfico de Análise", subtitle: "Histórico de vendas por categoria no período selecionado" },
+  { id: "chatbot", label: "Chatbot IA", subtitle: "Integração com o Google Gemma, feedback do chat e ajuste fino do modelo" },
 ];
 
 function describePayment(payment: PlacedOrderPayment): string {
@@ -105,13 +110,15 @@ function Admin() {
       ...salesHistory.months.map((month, index) => [month.label, ...salesHistory.series.map(serie => serie.values[index])]),
     ]
     : [];
+  // sem nenhuma venda no período o Google Charts desenharia o eixo de -1 a 1; fixa de R$ 0 a R$ 100
+  const noSales = salesHistory?.series.every(serie => serie.total === 0) ?? false;
   const chartColors = salesHistory?.series.map((serie, index) =>
     categoryColors[serie.category] ?? fallbackColors[index % fallbackColors.length]) ?? [];
 
   function changeTab(tab: Tab) {
     setActiveTab(tab);
     setSearchQuery("");
-    if (tab !== activeTab && tab !== "grafico") setLoading(true);
+    if (tab !== activeTab && tab !== "grafico" && tab !== "chatbot" && tab !== "livros") setLoading(true);
   }
 
   function handleToggleCategory(category: string) {
@@ -142,7 +149,8 @@ function Admin() {
         setLoading(false);
       }
     }
-    if (activeTab !== "grafico") load();
+    // gráfico e chatbot carregam os próprios dados
+    if (activeTab !== "grafico" && activeTab !== "chatbot" && activeTab !== "livros") load();
   }, [activeTab, orderStatusFilter, exchangeStatusFilter, reloadKey]);
 
   // Sem login de administrador, volta para a tela de login
@@ -554,11 +562,11 @@ function Admin() {
             <div className={styles.filterPanel}>
               <div className={styles.filterGroup}>
                 <label className={styles.infoLabel} htmlFor="chart-start">Data início</label>
-                <input id="chart-start" className={styles.dateInput} type="date" value={chartStartDate} onChange={(e) => setChartStartDate(e.target.value)} />
+                <DateField id="chart-start" className={styles.dateInput} value={chartStartDate} onChange={setChartStartDate} />
               </div>
               <div className={styles.filterGroup}>
                 <label className={styles.infoLabel} htmlFor="chart-end">Data fim</label>
-                <input id="chart-end" className={styles.dateInput} type="date" value={chartEndDate} onChange={(e) => setChartEndDate(e.target.value)} />
+                <DateField id="chart-end" className={styles.dateInput} value={chartEndDate} onChange={setChartEndDate} />
               </div>
               <div className={styles.filterGroup}>
                 <p className={styles.infoLabel}>Categorias para comparação</p>
@@ -601,7 +609,7 @@ function Admin() {
                     backgroundColor: "white",
                     legend: { position: "bottom" },
                     hAxis: { title: "Mês/ano" },
-                    vAxis: { title: "Vendas (R$)", format: "R$ #,##0", minValue: 0 },
+                    vAxis: { title: "Vendas (R$)", format: "R$ #,##0", minValue: 0, viewWindow: noSales ? { min: 0, max: 100 } : { min: 0 } },
                     colors: chartColors,
                     pointSize: 5,
                     tooltip: { textStyle: { color: "#3E2A20" } },
@@ -648,6 +656,12 @@ function Admin() {
             )}
           </div>
         )}
+
+        {/* ABA LIVROS - RF0011 a RF0016 */}
+        {activeTab === "livros" && <AdminBooks />}
+
+        {/* ABA CHATBOT IA - RNF0044 */}
+        {activeTab === "chatbot" && <AdminChatbot />}
       </main>
 
       {/* MODAL DE CONFIRMAÇÃO DE AÇÃO */}

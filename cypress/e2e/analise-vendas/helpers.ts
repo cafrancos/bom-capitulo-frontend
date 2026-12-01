@@ -33,10 +33,16 @@ export function openChart() {
   cy.wait("@salesHistory");
 }
 
+// Digita a data no calendário da tela (formato dd/mm/aaaa) e fecha o calendário
+export function typeDate(selector: string, isoDate: string) {
+  const [year, month, day] = isoDate.split("-");
+  cy.get(selector).clear().type(`${day}/${month}/${year}{esc}`);
+}
+
 // RF0055 - informa a data de início e a de fim
 export function setPeriod(start: string, end: string) {
-  cy.get("#chart-start").clear().type(start);
-  cy.get("#chart-end").clear().type(end);
+  typeDate("#chart-start", start);
+  typeDate("#chart-end", end);
 }
 
 // RF0055 - deixa selecionadas somente as categorias informadas

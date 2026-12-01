@@ -25,8 +25,10 @@
   position: fixed;
   bottom: 90px;
   right: 24px;
-  width: 360px;
-  height: 480px;
+  width: 380px;
+  height: 540px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 110px);
   background-color: white;
   border: 2px solid #1B4965;
   border-radius: 12px;
@@ -85,6 +87,7 @@
   font-size: 13px;
   color: #3E2A20;
   line-height: 1.5;
+  white-space: pre-wrap;
 }
 
 .messageBubbleUser {
@@ -130,4 +133,137 @@
 
 .sendButton:hover {
   background-color: #10303F;
+}
+.sendButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ── RNF0044: cabeçalho, livros recomendados, avaliação e sugestões ── */
+.chatHeaderSub {
+  display: block;
+  font-size: 11px;
+  font-weight: normal;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.messageColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 85%;
+}
+
+.messageColumn > div {
+  max-width: 100%;
+}
+
+.messageUserRow .messageColumn {
+  align-items: flex-end;
+}
+
+.messageBubbleError {
+  background-color: #fdecea;
+  border: 1px solid #f5c2bc;
+  color: #9e1e0c;
+  border-radius: 12px 12px 12px 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bookCards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bookCard {
+  display: flex;
+  flex-direction: column;
+  background-color: white;
+  border: 1px solid #1B4965;
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-decoration: none;
+  color: #3E2A20;
+}
+
+.bookCard:hover {
+  background-color: #eef3f6;
+}
+
+.bookCardTitle {
+  font-size: 13px;
+  font-weight: bold;
+  color: #1B4965;
+}
+
+.bookCardMeta {
+  font-size: 11px;
+  color: #5A4436;
+}
+
+.bookCardPrice {
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 2px;
+}
+
+.feedbackRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: #5A4436;
+}
+
+.feedbackButton {
+  background-color: white;
+  border: 1px solid #c9bfa8;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  color: #3E2A20;
+}
+
+.feedbackButton:hover {
+  border-color: #1B4965;
+}
+
+.feedbackSelected {
+  background-color: #2e7d32;
+  border-color: #2e7d32;
+  color: white;
+}
+
+.feedbackSelectedBad {
+  background-color: #c0240f;
+  border-color: #c0240f;
+  color: white;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.suggestionChip {
+  background-color: white;
+  border: 1px solid #1B4965;
+  color: #1B4965;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.suggestionChip:hover {
+  background-color: #1B4965;
+  color: #F5EFE0;
 }

@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { mockBooks } from "../mocks/books";
 import { useCart } from "../hooks/useCart";
 import cartStyles from "../styles/Cart.module.css";
 import { Link } from 'react-router-dom';
-import { calculatePrice } from "../services/priceService";
+import { useBooks } from "../hooks/useBooks";
 
 // mm:ss
 function formatRemaining(seconds: number): string {
@@ -18,6 +17,7 @@ function Cart() {
   } = useCart();
   const [now, setNow] = useState(() => Date.now());
   const [message, setMessage] = useState<string | null>(null);
+  const { bookById } = useBooks();
 
   // RN0032/RN0044 - ao abrir o carrinho, o backend expira bloqueios vencidos e revalida o estoque
   useEffect(() => {
@@ -30,7 +30,7 @@ function Cart() {
     return () => clearInterval(timer);
   }, []);
 
-  const total = items.reduce((sum, item) => sum + calculatePrice(item.bookId) * item.quantity, 0);
+  const total = items.reduce((sum, item) => sum + (bookById(item.bookId)?.price ?? 0) * item.quantity, 0);
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const remainingSeconds = expiresAt ? (new Date(expiresAt).getTime() - now) / 1000 : 0;
   const expiringSoon = expiresAt !== null && remainingSeconds <= warningSeconds;
@@ -76,11 +76,11 @@ function Cart() {
             )}
 
             {items.map(item => {
-              const book = mockBooks.find(b => b.id === item.bookId);
+              const book = bookById(item.bookId);
               const maxQuantity = item.available ?? item.quantity;
               if (!book) return null;
 
-              const unitPrice = calculatePrice(item.bookId);
+              const unitPrice = book.price;
 
               return (
                 <div className={cartStyles.itemCard} key={item.bookId}>

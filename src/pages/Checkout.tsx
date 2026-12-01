@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { IMaskInput } from "react-imask";
-import { mockBooks } from "../mocks/books";
 import { useCart } from "../hooks/useCart";
 import styles from "../styles/Checkout.module.css";
-import { calculatePrice } from "../services/priceService";
+import { useBooks } from "../hooks/useBooks";
 import { calculateFreight, isValidState, PRICE_PER_KG } from "../services/freightService";
 import { getAddresses, createAddress } from "../services/addressService";
 import { getCreditCards, createCreditCard } from "../services/creditCardService";
@@ -59,6 +58,9 @@ function parseAmount(text: string): number {
 function Checkout() {
   const navigate = useNavigate();
   const { items, removedItems, alerts, clearCart, refreshCart } = useCart();
+  const { books, bookById } = useBooks();
+  // RF0052 - valor de venda vindo do cadastro do livro
+  const priceOf = (bookId: number) => bookById(bookId)?.price ?? 0;
 
   const [customerId, setCustomerId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -135,9 +137,9 @@ function Checkout() {
     ? tempAddress
     : deliveryAddresses.find(a => `saved-${a.id}` === selectedAddressKey) ?? null;
 
-  const subtotal = round(items.reduce((sum, item) => sum + calculatePrice(item.bookId) * item.quantity, 0));
+  const subtotal = round(items.reduce((sum, item) => sum + priceOf(item.bookId) * item.quantity, 0));
   //frete pelos itens e pelo endereço
-  const freightQuote = selectedAddress ? calculateFreight(items, selectedAddress.state) : null;
+  const freightQuote = selectedAddress ? calculateFreight(items, selectedAddress.state, books) : null;
   const freight = freightQuote?.value ?? 0;
   const total = round(subtotal + freight);
 
@@ -365,8 +367,8 @@ function Checkout() {
       const order = await createOrder(customerId, {
         items: items.map(item => ({
           bookId: item.bookId,
-          title: mockBooks.find(b => b.id === item.bookId)?.title ?? `Livro ${item.bookId}`,
-          unitPrice: round(calculatePrice(item.bookId)),
+          title: bookById(item.bookId)?.title ?? `Livro ${item.bookId}`,
+          unitPrice: round(priceOf(item.bookId)),
           quantity: item.quantity,
         })),
         freight,
@@ -460,12 +462,12 @@ function Checkout() {
               <Link to="/carrinho" className={styles.linkButton}>Editar carrinho</Link>
             </div>
             {items.map(item => {
-              const book = mockBooks.find(b => b.id === item.bookId);
+              const book = bookById(item.bookId);
               if (!book) return null;
               return (
                 <div key={item.bookId} className={styles.itemRow}>
                   <span><span className={styles.itemName}>{book.title}</span> <span className={styles.itemQty}>× {item.quantity}</span></span>
-                  <span className={styles.itemPrice}>{brl(calculatePrice(item.bookId) * item.quantity)}</span>
+                  <span className={styles.itemPrice}>{brl(priceOf(item.bookId) * item.quantity)}</span>
                 </div>
               );
             })}

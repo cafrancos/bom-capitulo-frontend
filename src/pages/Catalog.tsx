@@ -1,29 +1,31 @@
-import { mockBooks } from "../mocks/books";
 import { useEffect, useState } from "react";
 import catalogStyles from "../styles/Catalog.module.css";
 import { useCart } from "../hooks/useCart";
+import { useBooks } from "../hooks/useBooks";
 import { Link } from "react-router-dom";
-import { calculatePrice } from "../services/priceService";
 
 function Catalog() {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
   const [toast, setToast] = useState<{ text: string; isError: boolean } | null>(null);
   const { addToCart, availability, refreshCart } = useCart();
+  const { books, loading, error, refreshBooks } = useBooks();
 
-  // disponibilidade atual do estoque 
+  // disponibilidade atual do estoque e catálogo atualizado (livros cadastrados ou inativados pelo administrador)
   useEffect(() => {
     refreshCart();
-  }, [refreshCart]);
-  const categories = Array.from(new Set(mockBooks.map(book => book.category)));
+    refreshBooks();
+  }, [refreshCart, refreshBooks]);
+  // RN0012 - um livro pode estar em mais de uma categoria
+  const categories = Array.from(new Set(books.flatMap(book => book.categories))).sort((a, b) => a.localeCompare(b));
   const [category, setCategory] = useState<string>("Todas");
   const [query, setQuery] = useState('');
 
-  const filteredBooks = mockBooks.filter(book => {
+  const filteredBooks = books.filter(book => {
     const matchesQuery =
       book.title.toLowerCase().includes(query.toLowerCase()) ||
       book.author.toLowerCase().includes(query.toLowerCase()) ||
-      book.category.toLowerCase().includes(query.toLowerCase());
-    const matchesCategory = category === "Todas" || book.category === category;
+      book.categories.some(name => name.toLowerCase().includes(query.toLowerCase()));
+    const matchesCategory = category === "Todas" || book.categories.includes(category);
     const hasStock = (availability[book.id] ?? 0) > 0;
     return matchesQuery && matchesCategory && hasStock;
   });
@@ -57,7 +59,9 @@ function Catalog() {
         </div>
       </div>
 
-      {filteredBooks.length === 0 && (
+      {loading && <p className={catalogStyles.noData}>Carregando o catálogo...</p>}
+      {error && <p className={catalogStyles.noData}>{error}</p>}
+      {!loading && !error && filteredBooks.length === 0 && (
         <p className={catalogStyles.noData}>Nenhum livro encontrado para essa busca.</p>
       )}
 
@@ -76,7 +80,7 @@ function Catalog() {
                 <div className={catalogStyles.bookBody}>
                   <h2 className={catalogStyles.bookTitle}>{book.title}</h2>
                   <p className={catalogStyles.bookInfo}>{book.author}</p>
-                  <p className={catalogStyles.bookPrice}>R${calculatePrice(book.id).toFixed(2)}</p>
+                  <p className={catalogStyles.bookPrice}>R${book.price.toFixed(2)}</p>
                 </div>
               </Link>
 

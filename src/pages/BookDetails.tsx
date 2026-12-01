@@ -1,14 +1,14 @@
 import { useParams, Link } from "react-router-dom";
-import { mockBooks } from "../mocks/books";
 import { useEffect, useState } from "react";
 import { useCart } from "../hooks/useCart";
 import styles from "../styles/BookDetails.module.css";
-import { calculatePrice } from "../services/priceService";
+import { useBooks } from "../hooks/useBooks";
 
 function BookDetails() {
   const { id } = useParams();
   const bookId = Number(id);
-  const book = mockBooks.find(b => b.id === bookId);
+  const { bookById, loading } = useBooks();
+  const book = bookById(bookId);
   const { addToCart, availability, refreshCart } = useCart();
   // RN0031 - disponibilidade atual do estoque para o cliente
   const maxQuantity = availability[bookId] ?? 0;
@@ -18,6 +18,10 @@ function BookDetails() {
   useEffect(() => {
     refreshCart();
   }, [refreshCart]);
+
+  if (!book && loading) {
+    return <div className={styles.detailsPage}><p>Carregando...</p></div>;
+  }
 
   if (!book) {
     return (
@@ -46,7 +50,7 @@ function BookDetails() {
           <h1 className={styles.detailsTitle}>{book.title}</h1>
           <p className={styles.author}>por {book.author}</p>
 
-          <p className={styles.price}>R${calculatePrice(book.id).toFixed(2)}</p>
+          <p className={styles.price}>R${book.price.toFixed(2)}</p>
           <p className={`${styles.stockInfo} ${isOutOfStock ? styles.outOfStock : ""}`}>
             {isOutOfStock ? "Esgotado" : `${maxQuantity} em estoque`}
           </p>
@@ -106,7 +110,7 @@ function BookDetails() {
           </div>
           <div>
             <p className={styles.infoLabel}>Categoria</p>
-            <p className={styles.infoValue}>{book.category}</p>
+            <p className={styles.infoValue}>{book.categories.join(", ")}</p>
           </div>
           <div>
             <p className={styles.infoLabel}>Editora</p>

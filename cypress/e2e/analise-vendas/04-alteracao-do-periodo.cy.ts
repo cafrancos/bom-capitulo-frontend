@@ -1,5 +1,5 @@
 /// <reference types="cypress" />
-import { openChart, setPeriod, selectCategories, expectedSales, expectTable, screenshotChart, SEED_PERIOD } from "./helpers";
+import { openChart, setPeriod, typeDate, selectCategories, expectedSales, expectTable, screenshotChart, SEED_PERIOD } from "./helpers";
 
 // Roteiro 4 - Alterar a data de início ou de fim gera um novo resultado no gráfico (RF0055)
 describe("4. Alteração do período", () => {
@@ -13,13 +13,13 @@ describe("4. Alteração do período", () => {
     screenshotChart("04-1-jan-a-jun-2026");
 
     // nova data de início: março
-    cy.get("#chart-start").clear().type("2026-03-01");
+    typeDate("#chart-start", "2026-03-01");
     cy.get('[data-testid="sales-table"] tbody tr[data-month]').first().should("have.attr", "data-month", "2026-03");
     expectedSales("2026-03-01", SEED_PERIOD.end, categories).then(expectTable);
     screenshotChart("04-2-mar-a-jun-2026");
 
     // nova data de fim: abril
-    cy.get("#chart-end").clear().type("2026-04-30");
+    typeDate("#chart-end", "2026-04-30");
     expectedSales("2026-03-01", "2026-04-30", categories).then(expectTable);
     screenshotChart("04-3-mar-a-abr-2026");
   });

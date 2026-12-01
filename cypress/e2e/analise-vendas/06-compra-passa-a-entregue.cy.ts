@@ -9,6 +9,8 @@ describe("6. Compra que passa a ENTREGUE", () => {
   let cardId: number;
 
   beforeEach(() => {
+    // O mês atual começa zerado: apaga as compras ENTREGUE deste mês feitas por testes anteriores
+    cy.task("clearCurrentMonthTestSales");
     cy.seedCustomer({ name: "Cliente Análise 6" }).then((seeded) => {
       customer = seeded;
       cy.seedAddress(seeded.id).then((address) => { addressId = address.id; });
@@ -33,6 +35,8 @@ describe("6. Compra que passa a ENTREGUE", () => {
       selectCategories(["Ficção", "Suspense"]);
       cy.get(ficcao).invoke("text").then((ficcaoBefore) => {
         cy.get(suspense).invoke("text").then((suspenseBefore) => {
+          // Sem vendas entregues no mês, os dois valores ficam em R$ 0,00
+          cy.log(`Antes da entrega: Ficção ${ficcaoBefore} | Suspense ${suspenseBefore}`);
           screenshotChart("06-1-antes-da-entrega");
 
           // O administrador confirma a entrega: a compra passa a ENTREGUE

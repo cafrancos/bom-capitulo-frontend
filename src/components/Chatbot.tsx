@@ -1,112 +1,182 @@
-import { useState } from "react";
-import { mockBooks } from "../mocks/books";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import styles from "../styles/Chatbot.module.css";
+import { apiErrorMessage } from "../services/orderService";
+import {
+  getLoggedCustomer, sendChatMessage, rateChatMessage, type ChatBook, type ChatFeedback,
+} from "../services/chatbotService";
+
+// RNF0044 - chatbot de recomendação personalizada (IA generativa Google Gemma)
 
 interface Message {
-  text: string;
   sender: "user" | "bot";
+  text: string;
+  id?: number;              // respostas da IA: id usado para registrar a avaliação
+  books?: ChatBook[];       // livros do catálogo citados na resposta
+  feedback?: ChatFeedback | null;
+  error?: boolean;
 }
 
-// respostas mockadas baseadas em palavras-chave
-function getMockResponse(userMessage: string): string {
-  const msg = userMessage.toLowerCase();
+const SUGGESTIONS = [
+  "Me recomende um livro",
+  "Quero um livro de suspense",
+  "Do que fala A Biblioteca da Meia-Noite?",
+];
 
-  // saudações
-  if (msg.includes("oi") || msg.includes("olá") || msg.includes("bom dia") || msg.includes("boa tarde")) {
-    return "Olá! Sou o assistente da Bom Capítulo. Posso te ajudar a encontrar livros, recomendar títulos por categoria ou tirar dúvidas sobre a loja. O que procura?";
-  }
-
-  // busca por categoria
-  const categories = ["ficção", "suspense", "finanças", "autoajuda", "clássico"];
-  const foundCategory = categories.find(cat => msg.includes(cat));
-  if (foundCategory) {
-    const booksInCategory = mockBooks.filter(b =>
-      b.category.toLowerCase() === foundCategory
-    );
-    if (booksInCategory.length > 0) {
-      const titles = booksInCategory.map(b => `• ${b.title} (${b.author})`).join("\n");
-      return `Encontrei estes livros de ${foundCategory}:\n${titles}\n\nQuer saber mais sobre algum deles?`;
+// Uma conversa por aba: o chatbot considera as mensagens anteriores da mesma conversa
+function chatSessionId(): string {
+  try {
+    let id = sessionStorage.getItem("chatSessionId");
+    if (!id) {
+      id = crypto.randomUUID();
+      sessionStorage.setItem("chatSessionId", id);
     }
-    return `Não encontrei livros na categoria "${foundCategory}" no momento.`;
+    return id;
+  } catch {
+    return "default";
   }
-
-  // recomendação geral
-  if (msg.includes("recomen") || msg.includes("sugest") || msg.includes("indicar") || msg.includes("indica")) {
-    const random = mockBooks.sort(() => Math.random() - 0.5).slice(0, 3);
-    const titles = random.map(b => `• ${b.title} (${b.author})`).join("\n");
-    return `Aqui vão algumas sugestões:\n${titles}\n\nPosso filtrar por categoria se preferir!`;
-  }
-
-  // busca por autor
-  if (msg.includes("autor") || msg.includes("escrit")) {
-    return "Pode me dizer o nome do autor que procura? Vou buscar no nosso catálogo.";
-  }
-
-  // perguntas sobre a loja
-  if (msg.includes("frete") || msg.includes("entrega")) {
-    return "O frete é fixo de R$20,00 para todo o Brasil. O prazo de entrega varia conforme a região.";
-  }
-
-  if (msg.includes("troca") || msg.includes("devol")) {
-    return "Você pode solicitar a troca de um item através da página 'Meus Pedidos', desde que o pedido já tenha sido entregue.";
-  }
-
-  if (msg.includes("pagamento") || msg.includes("cartão") || msg.includes("cupom")) {
-    return "Aceitamos cartão de crédito (Visa, Mastercard, Elo, American Express) e cupons de troca ou promocionais. Você pode combinar múltiplos cartões e cupons no mesmo pedido.";
-  }
-
-  // fora do escopo (limitação que discutimos lá no início!)
-  if (msg.includes("carro") || msg.includes("roupa") || msg.includes("comida") || msg.includes("celular")) {
-    return "Desculpe, sou especialista apenas em livros! Posso te ajudar a encontrar um bom título para ler. Que tal me contar que tipo de leitura você gosta?";
-  }
-
-  // resposta padrão
-  return "Posso te ajudar a encontrar livros por categoria, recomendar títulos ou tirar dúvidas sobre a loja. Tente me perguntar algo como 'me recomende um livro' ou 'quero livros de suspense'.";
 }
 
+function brl(value: number): string {
+  return `R$ ${value.toFixed(2).replace(".", ",")}`;
+}
+
+// O chatbot é do perfil cliente: só aparece para o cliente logado
 function Chatbot() {
+  const customer = getLoggedCustomer();
+  if (!customer) return null;
+  // key: ao trocar de cliente a conversa recomeça
+  return <ChatWindow key={customer.id} customer={customer} />;
+}
+
+function ChatWindow({ customer }: { customer: { id: number; name: string; token: string } }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { text: "Olá! Sou o assistente da Bom Capítulo. Como posso te ajudar?", sender: "bot" },
+    { sender: "bot", text: `Olá, ${customer.name.split(" ")[0]}! Sou o assistente da Bom Capítulo. Posso recomendar livros com base nas suas compras, ajudar a encontrar um título ou tirar dúvidas sobre os livros.` },
   ]);
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [tunedModel, setTunedModel] = useState<boolean | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
 
-  function handleSend() {
-    if (!input.trim()) return;
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, sending, isOpen]);
 
-    const userMessage: Message = { text: input, sender: "user" };
-    const botResponse: Message = { text: getMockResponse(input), sender: "bot" };
+  async function send(text: string) {
+    const message = text.trim();
+    if (!message || sending) return;
 
-    setMessages([...messages, userMessage, botResponse]);
+    setMessages(current => [...current, { sender: "user", text: message }]);
     setInput("");
+    setSending(true);
+    try {
+      const reply = await sendChatMessage(customer, message, chatSessionId());
+      setTunedModel(reply.tunedModel);
+      setMessages(current => [...current, {
+        sender: "bot", text: reply.answer, id: reply.id, books: reply.books, feedback: null,
+      }]);
+    } catch (err) {
+      setMessages(current => [...current, {
+        sender: "bot", error: true,
+        text: apiErrorMessage(err, "Não foi possível falar com o assistente. Tente novamente."),
+      }]);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // RNF0044 item 3 - avaliação da resposta (útil / não útil), usada no ajuste fino do modelo
+  async function rate(messageId: number, feedback: ChatFeedback) {
+    const previous = messages.find(m => m.id === messageId)?.feedback ?? null;
+    setMessages(current => current.map(m => (m.id === messageId ? { ...m, feedback } : m)));
+    try {
+      await rateChatMessage(customer, messageId, feedback);
+    } catch {
+      setMessages(current => current.map(m => (m.id === messageId ? { ...m, feedback: previous } : m)));
+    }
   }
 
   return (
     <>
-      <button className={styles.chatButton} onClick={() => setIsOpen(!isOpen)}>
+      <button className={styles.chatButton} onClick={() => setIsOpen(!isOpen)} aria-label="Assistente virtual">
         {isOpen ? "✕" : "💬"}
       </button>
 
       {isOpen && (
-        <div className={styles.chatWindow}>
+        <div className={styles.chatWindow} data-testid="chatbot">
           <div className={styles.chatHeader}>
-            <span>Assistente Bom Capítulo</span>
+            <div>
+              <span>Assistente Bom Capítulo</span>
+              <span className={styles.chatHeaderSub}>
+                IA generativa Google Gemma{tunedModel ? " · modelo ajustado" : ""}
+              </span>
+            </div>
             <button className={styles.closeButton} onClick={() => setIsOpen(false)}>✕</button>
           </div>
 
           <div className={styles.chatMessages}>
             {messages.map((msg, index) => (
-              <div
-                key={index}
-                className={msg.sender === "user" ? styles.messageUserRow : styles.messageBotRow}
-              >
-                <div className={msg.sender === "user" ? styles.messageBubbleUser : styles.messageBubbleBot}>
-                  {msg.text.split("\n").map((line, i) => (
-                    <span key={i}>{line}<br /></span>
-                  ))}
+              <div key={index} className={msg.sender === "user" ? styles.messageUserRow : styles.messageBotRow}>
+                <div className={styles.messageColumn}>
+                  <div className={
+                    msg.sender === "user" ? styles.messageBubbleUser
+                      : msg.error ? styles.messageBubbleError : styles.messageBubbleBot
+                  }>
+                    {msg.text}
+                  </div>
+
+                  {msg.books && msg.books.length > 0 && (
+                    <div className={styles.bookCards}>
+                      {msg.books.map(book => (
+                        <Link key={book.id} to={`/livro/${book.id}`} className={styles.bookCard}>
+                          <span className={styles.bookCardTitle}>{book.title}</span>
+                          <span className={styles.bookCardMeta}>{book.author} · {book.category}</span>
+                          <span className={styles.bookCardPrice}>{brl(book.price)}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  {msg.id !== undefined && (
+                    <div className={styles.feedbackRow}>
+                      <span>{msg.feedback ? "Obrigado pela avaliação!" : "Esta resposta foi útil?"}</span>
+                      <button
+                        className={`${styles.feedbackButton} ${msg.feedback === "USEFUL" ? styles.feedbackSelected : ""}`}
+                        onClick={() => rate(msg.id!, "USEFUL")}
+                        aria-pressed={msg.feedback === "USEFUL"}
+                      >
+                        👍 Útil
+                      </button>
+                      <button
+                        className={`${styles.feedbackButton} ${msg.feedback === "NOT_USEFUL" ? styles.feedbackSelectedBad : ""}`}
+                        onClick={() => rate(msg.id!, "NOT_USEFUL")}
+                        aria-pressed={msg.feedback === "NOT_USEFUL"}
+                      >
+                        👎 Não útil
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
+
+            {messages.length === 1 && !sending && (
+              <div className={styles.suggestions}>
+                {SUGGESTIONS.map(suggestion => (
+                  <button key={suggestion} className={styles.suggestionChip} onClick={() => send(suggestion)}>
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {sending && (
+              <div className={styles.messageBotRow}>
+                <div className={styles.messageBubbleBot}>Digitando...</div>
+              </div>
+            )}
+            <div ref={endRef} />
           </div>
 
           <div className={styles.chatInputRow}>
@@ -114,10 +184,13 @@ function Chatbot() {
               className={styles.chatInput}
               placeholder="Digite sua mensagem..."
               value={input}
+              maxLength={1000}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSend()}
+              onKeyDown={(e) => e.key === "Enter" && send(input)}
             />
-            <button className={styles.sendButton} onClick={handleSend}>Enviar</button>
+            <button className={styles.sendButton} onClick={() => send(input)} disabled={sending || !input.trim()}>
+              Enviar
+            </button>
           </div>
         </div>
       )}
