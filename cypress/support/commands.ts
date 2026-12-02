@@ -190,8 +190,9 @@ Cypress.Commands.add("readingPause", () => {
 Cypress.Commands.add("loginAsCustomer", (clientCode: string, password: string) => {
   cy.visit("/");
   cy.get("select").select("Cliente");
-  cy.get('input[placeholder="Código de cliente (ex:41)"]').type(clientCode);
-  cy.get('input[placeholder="Senha"]').type(password);
+  // Aguarda cada campo estar habilitado antes de digitar (a tela pode ainda estar sendo montada)
+  cy.get('input[placeholder="Código de cliente (ex:41)"]').should("be.enabled").type(clientCode);
+  cy.get('input[placeholder="Senha"]').should("be.enabled").type(password);
 
   // Aguarda a requisição de login terminar (sucesso ou falha) antes de seguir,
   // evitando que um cy.visit() subsequente chegue antes do sessionStorage
@@ -404,12 +405,17 @@ Cypress.Commands.add("stockOf", (bookId: number) => {
     .then((positions: StockPosition[]) => positions.find(position => position.bookId === bookId)!);
 });
 
-// RF0051 - entrada em estoque quando o disponível estiver abaixo do mínimo (arranjo de cenário)
+// RF0051 - entrada em estoque quando o disponível estiver abaixo do mínimo (arranjo de cenário).
+// RN0050 - a entrada exige custo, fornecedor e data; o custo de teste (R$ 1,00) fica abaixo dos custos
+// do catálogo, para não alterar o valor de venda (RN0051 usa o maior custo).
 Cypress.Commands.add("replenishStock", (bookIds: number[], minimum = 40) => {
+  const today = new Date().toISOString().slice(0, 10);
   for (const bookId of bookIds) {
     cy.stockOf(bookId).then((position) => {
       if (position.available < minimum) {
-        cy.request("POST", `${Cypress.expose("apiUrl")}/admin/stock/${bookId}/entries`, { quantity: 100 });
+        cy.request("POST", `${Cypress.expose("apiUrl")}/admin/stock/${bookId}/entries`, {
+          quantity: 100, costValue: 1, supplierId: 1, entryDate: today,
+        });
       }
     });
   }

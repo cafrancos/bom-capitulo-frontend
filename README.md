@@ -36,7 +36,7 @@ npm run dev
 
 Acesse `http://localhost:5173`.
 
-- **Cliente:** entre com o código de cliente e a senha (ex.: código `1031`, senha `Senha@123`, na base da entrega).
+- **Cliente:** entre com o código de cliente e a senha (ex.: código `2`, senha `Senha@123`, na base da entrega).
 - **Administrador:** acesse `/admin` e entre com `admin` / `Admin@123`.
 
 ## 3. Testes automatizados (Cypress)
