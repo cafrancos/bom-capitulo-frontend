@@ -584,7 +584,14 @@ function Register() {
             value={creditCard.expirationYear}
             onAccept={(value: string) => setCreditCard({ ...creditCard, expirationYear: value })}
           />
-          <input className={styles.formInput} type="password" placeholder="Código de segurança (CVV)" value={creditCard.cvv} onChange={(e) => setCreditCard({ ...creditCard, cvv: e.target.value })} />
+          <IMaskInput
+            mask="0000"
+            className={styles.formInput}
+            type="password"
+            placeholder="Código de segurança (CVV)"
+            value={creditCard.cvv}
+            onAccept={(value: string) => setCreditCard({ ...creditCard, cvv: value })}
+          />
         </div>
       )}
 

@@ -3,6 +3,7 @@ import catalogStyles from "../styles/Catalog.module.css";
 import { useCart } from "../hooks/useCart";
 import { useBooks } from "../hooks/useBooks";
 import { Link } from "react-router-dom";
+import { brl } from "../services/orderFormat";
 
 function Catalog() {
   const [quantities, setQuantities] = useState<Record<number, number>>({});
@@ -80,7 +81,7 @@ function Catalog() {
                 <div className={catalogStyles.bookBody}>
                   <h2 className={catalogStyles.bookTitle}>{book.title}</h2>
                   <p className={catalogStyles.bookInfo}>{book.author}</p>
-                  <p className={catalogStyles.bookPrice}>R${book.price.toFixed(2)}</p>
+                  <p className={catalogStyles.bookPrice}>{brl(book.price)}</p>
                 </div>
               </Link>
 

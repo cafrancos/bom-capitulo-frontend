@@ -7,7 +7,8 @@ import AdminBooks from "../components/AdminBooks";
 import { getAdminSession, clearAdminSession } from "../services/adminAuthService";
 import { getAnalyticsCategories, getSalesHistory, formatMoney, type SalesHistory } from "../services/analyticsService";
 import type { Customer } from "../types/customer/Customer";
-import { getCustomers, deactivateCustomer } from "../services/customerService";
+import { getCustomers, deactivateCustomer, getCustomersRanking } from "../services/customerService";
+import type { CustomerRanking } from "../services/customerService";
 import type { OrderStatus } from "../types/order/OrderStatus";
 import type { AdminOrder, PlacedOrderPayment } from "../types/order/PlacedOrder";
 import type { AdminExchange } from "../types/order/Exchange";
@@ -93,6 +94,7 @@ function Admin() {
   // clientes
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [allOrders, setAllOrders] = useState<AdminOrder[]>([]);
+  const [rankings, setRankings] = useState<Map<number, CustomerRanking>>(new Map());
   const [showInactivateModal, setShowInactivateModal] = useState(false);
   const [inactivateClientId, setInactivateClientId] = useState<number | null>(null);
 
@@ -136,9 +138,10 @@ function Admin() {
     async function load() {
       try {
         if (activeTab === "clientes") {
-          const [loadedCustomers, loadedOrders] = await Promise.all([getCustomers(), getAdminOrders()]);
+          const [loadedCustomers, loadedOrders, loadedRanking] = await Promise.all([getCustomers(), getAdminOrders(), getCustomersRanking()]);
           setCustomers(loadedCustomers);
           setAllOrders(loadedOrders);
+          setRankings(new Map(loadedRanking.map(item => [item.customerId, item])));
         }
         if (activeTab === "pedidos") setAdminOrders(await getAdminOrders(orderStatusFilter || undefined));
         if (activeTab === "trocas") setAdminExchanges(await getAdminExchanges(exchangeStatusFilter || undefined));
@@ -328,14 +331,10 @@ function Admin() {
             {loading && <p className={styles.noData}>Carregando...</p>}
             {!loading && filteredCustomers.length === 0 && <p className={styles.noData}>Nenhum cliente encontrado.</p>}
             {!loading && filteredCustomers.map(customer => {
-              // RF0025 / RN0027 - compras do cliente (reprovadas não contam no total e no ranking)
+              // RF0025 - compras do cliente; RN0027 - ranking numérico calculado pela API (compras efetivadas)
               const orders = allOrders.filter(o => o.customer.id === customer.id);
-              const totalPurchases = orders.filter(o => o.status !== "REJECTED").reduce((sum, o) => sum + o.total, 0);
               const orderCount = orders.length;
-              let ranking = "Bronze";
-              let rankingClass = styles.rankingBronze;
-              if (totalPurchases > 500) { ranking = "Ouro"; rankingClass = styles.rankingGold; }
-              else if (totalPurchases > 200) { ranking = "Prata"; rankingClass = styles.rankingSilver; }
+              const ranking = rankings.get(customer.id);
 
               return (
                 <div key={customer.id} className={styles.customerCard}>
@@ -344,8 +343,13 @@ function Admin() {
                     <div><p className={styles.infoLabel}>E-mail</p><p className={styles.infoValue}>{customer.email}</p></div>
                     <div><p className={styles.infoLabel}>CPF</p><p className={styles.infoValue}>{customer.cpf}</p></div>
                     <div><p className={styles.infoLabel}>Gênero</p><p className={styles.infoValue}>{customer.gender}</p></div>
-                    <div><p className={styles.infoLabel}>Total em compras</p><p className={styles.infoValue}>{brl(totalPurchases)} ({orderCount} pedidos)</p></div>
-                    <div><p className={styles.infoLabel}>Ranking</p><span className={`${styles.statusBadge} ${rankingClass}`}>{ranking}</span></div>
+                    <div><p className={styles.infoLabel}>Compras efetivadas</p><p className={styles.infoValue}>{ranking ? `${brl(ranking.totalSpent)} (${ranking.purchases} de ${orderCount} pedidos)` : "—"}</p></div>
+                    <div>
+                      <p className={styles.infoLabel}>Ranking</p>
+                      {ranking
+                        ? <p className={styles.infoValue}><span className={`${styles.statusBadge} ${styles.rankingBadge}`}>{ranking.position}º</span> de {ranking.totalCustomers} · {ranking.score} pts</p>
+                        : <p className={styles.infoValue}>—</p>}
+                    </div>
                   </div>
                   <div className={`${styles.buttonRow} ${styles.buttonRowEnd}`}>
                     <button className={styles.ghostButton} onClick={() => { changeTab("pedidos"); setSearchQuery(customer.name); }}>Ver pedidos ({orderCount})</button>
@@ -609,7 +613,7 @@ function Admin() {
                     backgroundColor: "white",
                     legend: { position: "bottom" },
                     hAxis: { title: "Mês/ano" },
-                    vAxis: { title: "Vendas (R$)", format: "R$ #,##0", minValue: 0, viewWindow: noSales ? { min: 0, max: 100 } : { min: 0 } },
+                    vAxis: { title: "Vendas (R$)", format: "R$ #,##0.00", minValue: 0, viewWindow: noSales ? { min: 0, max: 100 } : { min: 0 } },
                     colors: chartColors,
                     pointSize: 5,
                     tooltip: { textStyle: { color: "#3E2A20" } },

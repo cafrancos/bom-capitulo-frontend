@@ -3,6 +3,9 @@ import adminStyles from "../styles/Admin.module.css";
 import styles from "../styles/AdminBooks.module.css";
 import { apiErrorMessage } from "../services/orderService";
 import { useBooks } from "../hooks/useBooks";
+import { brl as formatBRL, parseMoney, toMoneyInput } from "../services/orderFormat";
+import MoneyInput from "./MoneyInput";
+import DateField from "./DateField";
 import {
   activateBook, addStockEntry, createBook, getBookDomains, getBookHistory, getStockEntries, inactivateBook,
   runAutoInactivation, searchBooks, updateBook, type BookFilters, type BookForm,
@@ -12,7 +15,19 @@ import type { AdminBook, BookDomains, BookStatusChange, StockEntry } from "../ty
 // Cadastro de livros: RF0011 (cadastrar), RF0012/RF0016 (inativar/ativar), RF0013 (inativação automática),
 // RF0014 (alterar), RF0015 (consultar) e entrada em estoque com custo (RF0051/RN0050)
 
-const brl = (value: number | null) => (value === null ? "—" : `R$ ${value.toFixed(2).replace(".", ",")}`);
+const brl = (value: number | null) => (value === null ? "—" : formatBRL(value));
+
+// Só dígitos, até o tamanho máximo do campo
+const onlyDigits = (value: string, maxLength: number) => value.replace(/\D/g, "").slice(0, maxLength);
+
+// Número decimal com vírgula e até 2 casas (ponto digitado vira vírgula): "12.345" -> "12,34"
+function decimalWithComma(value: string): string {
+  const [integer, ...rest] = value.replace(/\./g, ",").replace(/[^\d,]/g, "").split(",");
+  return rest.length > 0 ? `${integer.slice(0, 6)},${rest.join("").slice(0, 2)}` : integer.slice(0, 6);
+}
+
+// 0.5 -> "0,5", para exibir as dimensões cadastradas com vírgula
+const toDecimalInput = (value: number) => String(value).replace(".", ",");
 const today = () => new Date().toISOString().slice(0, 10);
 
 const EMPTY_FILTERS: BookFilters = { status: "ALL" };
@@ -214,13 +229,13 @@ function BookFormModal({ domains, book, onClose, onSaved }: {
     isbn: book?.isbn ?? "",
     pageCount: book ? String(book.pageCount) : "",
     synopsis: book?.synopsis ?? "",
-    height: book ? String(book.dimensions.height) : "",
-    width: book ? String(book.dimensions.width) : "",
-    weight: book ? String(book.dimensions.weight) : "",
-    depth: book ? String(book.dimensions.depth) : "",
+    height: book ? toDecimalInput(book.dimensions.height) : "",
+    width: book ? toDecimalInput(book.dimensions.width) : "",
+    weight: book ? toDecimalInput(book.dimensions.weight) : "",
+    depth: book ? toDecimalInput(book.dimensions.depth) : "",
     pricingGroupId: book?.pricingGroupId ? String(book.pricingGroupId) : "",
     barcode: book?.barcode ?? "",
-    price: book?.manualPrice !== null && book?.manualPrice !== undefined ? String(book.manualPrice) : "",
+    price: book?.manualPrice !== null && book?.manualPrice !== undefined ? toMoneyInput(book.manualPrice) : "",
     managerName: "",
     managerCode: "",
   });
@@ -229,6 +244,11 @@ function BookFormModal({ domains, book, onClose, onSaved }: {
 
   const set = (key: keyof typeof data) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setData(current => ({ ...current, [key]: event.target.value }));
+  // Máscaras: campos inteiros aceitam só dígitos (até maxLength); dimensões aceitam vírgula decimal
+  const setDigits = (key: keyof typeof data, maxLength: number) => (event: React.ChangeEvent<HTMLInputElement>) =>
+    setData(current => ({ ...current, [key]: onlyDigits(event.target.value, maxLength) }));
+  const setDecimal = (key: keyof typeof data) => (event: React.ChangeEvent<HTMLInputElement>) =>
+    setData(current => ({ ...current, [key]: decimalWithComma(event.target.value) }));
   const num = (value: string) => Number(value.replace(",", "."));
 
   function toggleCategory(name: string) {
@@ -238,7 +258,7 @@ function BookFormModal({ domains, book, onClose, onSaved }: {
     }));
   }
 
-  const typedPrice = data.price.trim() ? num(data.price) : null;
+  const typedPrice = data.price.trim() ? parseMoney(data.price) : null;
   const belowMargin = book?.calculatedPrice != null && typedPrice !== null && typedPrice < book.calculatedPrice;
 
   async function handleSave() {
@@ -308,7 +328,7 @@ function BookFormModal({ domains, book, onClose, onSaved }: {
           </div>
           <div className={styles.field}>
             <label htmlFor="b-year">Ano</label>
-            <input id="b-year" className={styles.input} inputMode="numeric" value={data.year} onChange={set("year")} />
+            <input id="b-year" className={styles.input} inputMode="numeric" placeholder="AAAA" value={data.year} onChange={setDigits("year", 4)} />
           </div>
           <div className={styles.field}>
             <label htmlFor="b-edition">Edição</label>
@@ -316,15 +336,15 @@ function BookFormModal({ domains, book, onClose, onSaved }: {
           </div>
           <div className={styles.field}>
             <label htmlFor="b-isbn">ISBN (10 ou 13 dígitos)</label>
-            <input id="b-isbn" className={styles.input} inputMode="numeric" value={data.isbn} onChange={set("isbn")} />
+            <input id="b-isbn" className={styles.input} inputMode="numeric" value={data.isbn} onChange={setDigits("isbn", 13)} />
           </div>
           <div className={styles.field}>
             <label htmlFor="b-barcode">Código de barras</label>
-            <input id="b-barcode" className={styles.input} inputMode="numeric" value={data.barcode} onChange={set("barcode")} />
+            <input id="b-barcode" className={styles.input} inputMode="numeric" value={data.barcode} onChange={setDigits("barcode", 14)} />
           </div>
           <div className={styles.field}>
             <label htmlFor="b-pages">Número de páginas</label>
-            <input id="b-pages" className={styles.input} inputMode="numeric" value={data.pageCount} onChange={set("pageCount")} />
+            <input id="b-pages" className={styles.input} inputMode="numeric" value={data.pageCount} onChange={setDigits("pageCount", 5)} />
           </div>
           <div className={styles.field}>
             <label htmlFor="b-group">Grupo de precificação</label>
@@ -336,10 +356,10 @@ function BookFormModal({ domains, book, onClose, onSaved }: {
           <div className={`${styles.field} ${styles.full}`}>
             <span className={styles.fieldLabel}>Dimensões</span>
             <div className={styles.dimensions}>
-              <input aria-label="Altura (cm)" placeholder="Altura (cm)" className={styles.input} inputMode="decimal" value={data.height} onChange={set("height")} />
-              <input aria-label="Largura (cm)" placeholder="Largura (cm)" className={styles.input} inputMode="decimal" value={data.width} onChange={set("width")} />
-              <input aria-label="Profundidade (cm)" placeholder="Profundidade (cm)" className={styles.input} inputMode="decimal" value={data.depth} onChange={set("depth")} />
-              <input aria-label="Peso (kg)" placeholder="Peso (kg)" className={styles.input} inputMode="decimal" value={data.weight} onChange={set("weight")} />
+              <input aria-label="Altura (cm)" placeholder="Altura (cm)" className={styles.input} inputMode="decimal" value={data.height} onChange={setDecimal("height")} />
+              <input aria-label="Largura (cm)" placeholder="Largura (cm)" className={styles.input} inputMode="decimal" value={data.width} onChange={setDecimal("width")} />
+              <input aria-label="Profundidade (cm)" placeholder="Profundidade (cm)" className={styles.input} inputMode="decimal" value={data.depth} onChange={setDecimal("depth")} />
+              <input aria-label="Peso (kg)" placeholder="Peso (kg)" className={styles.input} inputMode="decimal" value={data.weight} onChange={setDecimal("weight")} />
             </div>
           </div>
           <div className={`${styles.field} ${styles.full}`}>
@@ -357,7 +377,7 @@ function BookFormModal({ domains, book, onClose, onSaved }: {
               <div className={styles.formGrid} style={{ margin: "8px 0 0" }}>
                 <div className={styles.field}>
                   <label htmlFor="b-price">Valor de venda manual (R$)</label>
-                  <input id="b-price" className={styles.input} inputMode="decimal" value={data.price} onChange={set("price")} disabled={book.calculatedPrice === null} />
+                  <MoneyInput id="b-price" className={styles.input} value={data.price} onChange={price => setData(current => ({ ...current, price }))} disabled={book.calculatedPrice === null} />
                 </div>
                 {belowMargin && (
                   <>
@@ -470,7 +490,7 @@ function StockEntryModal({ domains, book, onClose, onSaved }: {
     try {
       await addStockEntry(book.id, {
         quantity: Number(data.quantity),
-        costValue: Number(data.costValue.replace(",", ".")),
+        costValue: parseMoney(data.costValue),
         supplierId: Number(data.supplierId),
         entryDate: data.entryDate,
       });
@@ -493,11 +513,11 @@ function StockEntryModal({ domains, book, onClose, onSaved }: {
         <div className={styles.formGrid}>
           <div className={styles.field}>
             <label htmlFor="e-quantity">Quantidade</label>
-            <input id="e-quantity" className={styles.input} inputMode="numeric" value={data.quantity} onChange={set("quantity")} />
+            <input id="e-quantity" className={styles.input} inputMode="numeric" value={data.quantity} onChange={event => setData(current => ({ ...current, quantity: onlyDigits(event.target.value, 6) }))} />
           </div>
           <div className={styles.field}>
             <label htmlFor="e-cost">Valor de custo unitário (R$)</label>
-            <input id="e-cost" className={styles.input} inputMode="decimal" value={data.costValue} onChange={set("costValue")} />
+            <MoneyInput id="e-cost" className={styles.input} value={data.costValue} onChange={costValue => setData(current => ({ ...current, costValue }))} />
           </div>
           <div className={styles.field}>
             <label htmlFor="e-supplier">Fornecedor</label>
@@ -508,7 +528,7 @@ function StockEntryModal({ domains, book, onClose, onSaved }: {
           </div>
           <div className={styles.field}>
             <label htmlFor="e-date">Data de entrada</label>
-            <input id="e-date" type="date" className={styles.input} value={data.entryDate} onChange={set("entryDate")} />
+            <DateField id="e-date" className={styles.input} value={data.entryDate} onChange={entryDate => setData(current => ({ ...current, entryDate }))} />
           </div>
         </div>
         {error && <p className={styles.error} role="alert">{error}</p>}

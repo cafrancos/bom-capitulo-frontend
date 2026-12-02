@@ -3,11 +3,13 @@ import { useNavigate } from "react-router-dom";
 import styles from "../styles/Account.module.css";
 import type { Address } from "../types/customer/Address";
 import type { CreditCard } from "../types/customer/CreditCard";
-import { getCustomerById, updateCustomer, deactivateCustomer } from "../services/customerService";
+import { getCustomerById, updateCustomer, deactivateCustomer, getMyRanking } from "../services/customerService";
+import type { CustomerRanking } from "../services/customerService";
 import { getAddresses, createAddress, updateAddress, deleteAddress } from "../services/addressService";
 import { getPhones, updatePhone } from "../services/phoneService";
 import { getCreditCards, createCreditCard, updateCreditCard, deleteCreditCard } from "../services/creditCardService";
 import { IMaskInput } from 'react-imask';
+import DateField from "../components/DateField";
 
 function formatCpf(cpf?: string): string {
   if (!cpf) return "";
@@ -42,6 +44,7 @@ function Account() {
   const [phones, setPhones] = useState<any[]>([]);
   const [deliveryAddresses, setDeliveryAddresses] = useState<Address[]>([]);
   const [creditCards, setCreditCards] = useState<CreditCard[]>([]);
+  const [ranking, setRanking] = useState<CustomerRanking | null>(null);
 
   //  edição de dados pessoais 
   const [isEditing, setIsEditing] = useState(false);
@@ -120,6 +123,9 @@ function Account() {
 
         const cardsData = await getCreditCards(logged.id);
         setCreditCards(cardsData);
+
+        // RN0027 - ranking do cliente; a tela funciona mesmo se a consulta falhar
+        if (logged.token) getMyRanking(logged).then(setRanking).catch(() => setRanking(null));
 
       } catch {
         navigate('/');
@@ -436,7 +442,7 @@ function Account() {
             </div>
             <div>
               <p className={styles.infoLabel}>Data de nascimento</p>
-              <input className={styles.editInput} type="date" value={editData.birthDate} onChange={(e) => setEditData({ ...editData, birthDate: e.target.value })} />
+              <DateField id="account-birth-date" className={styles.editInput} value={editData.birthDate} onChange={(birthDate) => setEditData({ ...editData, birthDate })} />
             </div>
           </div>
         ) : (
@@ -463,6 +469,12 @@ function Account() {
                 {formatBirthDate(customer.birthDate)}
               </p>
             </div>
+            {ranking && (
+              <div>
+                <p className={styles.infoLabel}>Ranking (RN0027)</p>
+                <p className={styles.infoValue}>{ranking.position}º de {ranking.totalCustomers} clientes · {ranking.score} pontos</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -694,7 +706,14 @@ function Account() {
               onAccept={(value: string) => setCardForm({ ...cardForm, expirationYear: value })}
             />
             {cardAttempted && !cardForm.expirationYear && <p className={styles.fieldError}>Campo obrigatório</p>}
-            <input className={styles.editInput} type="password" placeholder="CVV" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} />
+            <IMaskInput
+              mask="0000"
+              className={styles.editInput}
+              type="password"
+              placeholder="CVV"
+              value={cardForm.cvv}
+              onAccept={(value: string) => setCardForm({ ...cardForm, cvv: value })}
+            />
             {cardAttempted && !cardForm.cvv && <p className={styles.fieldError}>Campo obrigatório</p>}
             <div className={styles.buttonRow}>
               <button className={styles.actionButton} onClick={handleSaveCard}>Salvar</button>

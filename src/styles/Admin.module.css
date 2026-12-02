@@ -349,9 +349,8 @@
 .statusItemReceived { background-color: #1b4965; }
 .statusExchangeProcessed { background-color: #388e3c; }
 
-.rankingGold { background-color: #d4a017; }
-.rankingSilver { background-color: #757575; }
-.rankingBronze { background-color: #8d6e63; }
+/* RN0027 - posição do cliente no ranking */
+.rankingBadge { background-color: #1b4965; }
 
 /* ── Ações ── */
 .buttonRow,

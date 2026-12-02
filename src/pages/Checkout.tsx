@@ -9,6 +9,8 @@ import { getAddresses, createAddress } from "../services/addressService";
 import { getCreditCards, createCreditCard } from "../services/creditCardService";
 import { getExchangeCoupons, getPromotionalCoupon, type ApiCoupon } from "../services/couponService";
 import { createOrder, apiErrorMessage } from "../services/orderService";
+import { brl, parseMoney, toMoneyInput } from "../services/orderFormat";
+import MoneyInput from "../components/MoneyInput";
 import type { Address } from "../types/customer/Address";
 import type { PlacedOrder, PlacedOrderAddress } from "../types/order/PlacedOrder";
 
@@ -40,20 +42,9 @@ function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-function brl(value: number): string {
-  return `R$ ${value.toFixed(2).replace(".", ",")}`;
-}
-
-// Valor exibido no campo do cartão no formato brasileiro 
-function toInputAmount(value: number): string {
-  return value.toFixed(2).replace(".", ",");
-}
-
-
-function parseAmount(text: string): number {
-  const value = Number(text.replace(",", "."));
-  return Number.isFinite(value) ? value : 0;
-}
+// Valores do campo de cada cartão: formato brasileiro (ver MoneyInput)
+const toInputAmount = toMoneyInput;
+const parseAmount = parseMoney;
 
 function Checkout() {
   const navigate = useNavigate();
@@ -588,13 +579,12 @@ function Checkout() {
                     </span>
                     {checked && (
                       <span className={styles.cardAmount} onClick={(e) => e.preventDefault()}>
-                        <input
+                        <MoneyInput
                           className={styles.amountInput}
-                          inputMode="decimal"
                           placeholder="Valor"
                           aria-label={`Valor no cartão ${card.brand} final ${card.lastFourDigits}`}
                           value={cardAmounts[card.key]}
-                          onChange={(e) => setCardAmounts({ ...cardAmounts, [card.key]: e.target.value })}
+                          onChange={(amount) => setCardAmounts(current => ({ ...current, [card.key]: amount }))}
                         />
                         {remaining > 0.009 && (
                           <button type="button" className={styles.linkButton} onClick={() => handleFillRemaining(card.key)}>

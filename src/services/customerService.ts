@@ -1,4 +1,5 @@
 import api from './api';
+import { adminAuthHeader } from './adminAuthService';
 import type { Customer } from '../types/customer/Customer';
 
 // Tipos
@@ -57,3 +58,27 @@ export const loginCustomer = async (id: number, password: string) => {
   return response.data;
 };
 
+
+// RN0027 - ranking numérico do cliente pelo perfil de compras (calculado pela API)
+export interface CustomerRanking {
+  customerId: number;
+  position: number;
+  totalCustomers: number;
+  score: number;
+  totalSpent: number;
+  purchases: number;
+}
+
+// Ranking de todos os clientes ativos (somente administrador)
+export const getCustomersRanking = async (): Promise<CustomerRanking[]> => {
+  const response = await api.get('/admin/customers/ranking', { headers: adminAuthHeader() });
+  return response.data;
+};
+
+// Ranking do próprio cliente logado
+export const getMyRanking = async (customer: { id: number; token: string }): Promise<CustomerRanking> => {
+  const response = await api.get(`/customers/${customer.id}/ranking`, {
+    headers: { Authorization: `Bearer ${customer.token}` },
+  });
+  return response.data;
+};

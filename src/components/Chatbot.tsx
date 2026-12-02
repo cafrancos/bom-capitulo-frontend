@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "../styles/Chatbot.module.css";
 import { apiErrorMessage } from "../services/orderService";
+import { brl } from "../services/orderFormat";
 import {
   getLoggedCustomer, sendChatMessage, rateChatMessage, type ChatBook, type ChatFeedback,
 } from "../services/chatbotService";
@@ -37,9 +38,6 @@ function chatSessionId(): string {
   }
 }
 
-function brl(value: number): string {
-  return `R$ ${value.toFixed(2).replace(".", ",")}`;
-}
 
 // O chatbot é do perfil cliente: só aparece para o cliente logado
 function Chatbot() {

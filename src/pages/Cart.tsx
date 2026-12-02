@@ -3,6 +3,7 @@ import { useCart } from "../hooks/useCart";
 import cartStyles from "../styles/Cart.module.css";
 import { Link } from 'react-router-dom';
 import { useBooks } from "../hooks/useBooks";
+import { brl } from "../services/orderFormat";
 
 // mm:ss
 function formatRemaining(seconds: number): string {
@@ -89,7 +90,7 @@ function Cart() {
                   <div className={cartStyles.itemInfo}>
                     <Link to={`/livro/${book.id}`} className={cartStyles.bookTitle}>{book.title}</Link>
                     <p className={cartStyles.bookInfo}>{book.author}</p>
-                    <p className={cartStyles.bookInfo}>R${unitPrice.toFixed(2)} cada</p>
+                    <p className={cartStyles.bookInfo}>{brl(unitPrice)} cada</p>
 
                     <div className={cartStyles.itemControls}>
                       <div className={cartStyles.quantityControl}>
@@ -115,7 +116,7 @@ function Cart() {
                     </div>
                   </div>
 
-                  <p className={cartStyles.itemSubtotal}>R${(unitPrice * item.quantity).toFixed(2)}</p>
+                  <p className={cartStyles.itemSubtotal}>{brl(unitPrice * item.quantity)}</p>
                 </div>
               );
             })}
@@ -149,7 +150,7 @@ function Cart() {
             <p className={cartStyles.summaryTitle}>Resumo do pedido</p>
             <p className={cartStyles.summaryRow}>
               <span>Subtotal ({itemCount} item(ns))</span>
-              <span>R${total.toFixed(2)}</span>
+              <span>{brl(total)}</span>
             </p>
             <p className={cartStyles.summaryRow}>
               <span>Frete</span>
@@ -157,7 +158,7 @@ function Cart() {
             </p>
             <p className={cartStyles.summaryTotal}>
               <span>Total</span>
-              <span className={cartStyles.totalPrice}>R${total.toFixed(2)}</span>
+              <span className={cartStyles.totalPrice}>{brl(total)}</span>
             </p>
             {purchaseBlocked || items.length === 0 ? (
               <>

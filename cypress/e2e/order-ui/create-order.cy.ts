@@ -89,7 +89,7 @@ describe("Criação de pedido", () => {
       cy.readingPause();
 
       cy.contains("Subtotal (4 item(ns))").should("be.visible");
-      cy.contains("R$137.80").should("be.visible");
+      cy.contains("R$ 137,80").should("be.visible");
     });
 
     // RN0031 - não permite adicionar além do estoque disponível

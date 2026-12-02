@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useCart } from "../hooks/useCart";
 import styles from "../styles/BookDetails.module.css";
 import { useBooks } from "../hooks/useBooks";
+import { brl } from "../services/orderFormat";
 
 function BookDetails() {
   const { id } = useParams();
@@ -50,7 +51,7 @@ function BookDetails() {
           <h1 className={styles.detailsTitle}>{book.title}</h1>
           <p className={styles.author}>por {book.author}</p>
 
-          <p className={styles.price}>R${book.price.toFixed(2)}</p>
+          <p className={styles.price}>{brl(book.price)}</p>
           <p className={`${styles.stockInfo} ${isOutOfStock ? styles.outOfStock : ""}`}>
             {isOutOfStock ? "Esgotado" : `${maxQuantity} em estoque`}
           </p>
