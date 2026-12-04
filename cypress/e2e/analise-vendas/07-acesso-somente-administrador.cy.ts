@@ -10,8 +10,8 @@ describe("7. Acesso somente do administrador", () => {
     cy.intercept("GET", "**/admin/analytics/sales-history*").as("salesHistory");
     cy.visit("/");
     cy.get("select").select("Administrador");
-    cy.get('input[placeholder="Usuário"]').type(Cypress.expose("adminUser") ?? "admin");
-    cy.get('input[placeholder="Senha"]').type(Cypress.expose("adminPassword") ?? "Admin@123");
+    cy.get('input[placeholder="Usuário"]').should("be.enabled").type(Cypress.expose("adminUser") ?? "admin", { force: true });
+    cy.get('input[placeholder="Senha"]').should("be.enabled").type(Cypress.expose("adminPassword") ?? "Admin@123", { force: true });
     cy.contains("button", "Entrar").click();
 
     cy.location("pathname").should("eq", "/admin");
@@ -22,11 +22,12 @@ describe("7. Acesso somente do administrador", () => {
     cy.readingPause();
   });
 
+  // force: o campo de senha nunca é desabilitado pela tela (ver loginAsCustomer em commands.ts)
   it("Senha de administrador errada não entra", () => {
     cy.visit("/");
     cy.get("select").select("Administrador");
-    cy.get('input[placeholder="Usuário"]').type("admin");
-    cy.get('input[placeholder="Senha"]').type("senha-errada");
+    cy.get('input[placeholder="Usuário"]').should("be.enabled").type("admin", { force: true });
+    cy.get('input[placeholder="Senha"]').should("be.enabled").type("senha-errada", { force: true });
     cy.contains("button", "Entrar").click();
 
     cy.contains("Usuário ou senha de administrador incorretos.").should("be.visible");

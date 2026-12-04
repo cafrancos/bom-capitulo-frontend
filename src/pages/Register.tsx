@@ -2,8 +2,6 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { createCustomer } from '../services/customerService';
-import { createPhone } from '../services/phoneService';
-import { createAddress } from '../services/addressService';
 import { createCreditCard } from '../services/creditCardService';
 import styles from '../styles/Register.module.css';
 import { IMaskInput } from 'react-imask';
@@ -205,7 +203,14 @@ function Register() {
     setError(null);
 
     try {
-      // 1 — Cadastra o cliente
+      // 1 — Cadastra o cliente com o telefone e os endereços de cobrança e de entrega, numa só
+      // requisição: a API exige os três (RN0021/RN0022/RN0026) e só grava o cliente com todos
+      const toCustomerAddress = (address: typeof billingAddress) => ({
+        residenceType: address.residenceType, streetType: address.streetType, street: address.street,
+        number: address.number, complement: address.complement, neighborhood: address.neighborhood,
+        zipCode: address.zipCode.replace(/\D/g, ''), city: address.city, state: address.state,
+        country: address.country, notes: address.notes,
+      });
       const customer = await createCustomer({
         name: personal.name,
         email: personal.email,
@@ -214,36 +219,12 @@ function Register() {
         birthDate: birthDateFormatted,
         password,
         confirmPassword,
+        phone: { type: phone.type, areaCode: cleanDDD, number: cleanPhone },
+        billingAddress: toCustomerAddress(billingAddress),
+        deliveryAddress: toCustomerAddress(sameAsBilling ? billingAddress : deliveryAddress),
       });
 
-      // 2 — Cadastra o telefone
-      await createPhone(customer.id, {
-        type: phone.type,
-        areaCode: cleanDDD,
-        number: cleanPhone,
-      });
-
-      // 3 — Cadastra o endereço de cobrança
-      await createAddress(customer.id, {
-        ...billingAddress,
-        zipCode: billingAddress.zipCode.replace(/\D/g, ''),
-      });
-
-      // 4 — Cadastra o endereço de entrega
-      if (!sameAsBilling) {
-        await createAddress(customer.id, {
-          ...deliveryAddress,
-          zipCode: deliveryAddress.zipCode.replace(/\D/g, ''),
-        });
-      } else {
-        await createAddress(customer.id, {
-          ...billingAddress,
-          identifierName: 'Entrega',
-          zipCode: billingAddress.zipCode.replace(/\D/g, ''),
-        });
-      }
-
-      // 5 — Cadastra o cartão
+      // 2 — Cadastra o cartão (opcional)
       if (addCard && creditCard.cardNumber) {
         await createCreditCard(customer.id, creditCard);
       }

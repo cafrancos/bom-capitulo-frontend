@@ -16,7 +16,7 @@
 // Import commands.js using ES2015 syntax:
 
 /// <reference types="cypress" />
-import './commands'
+import { useAdminTokenForSetup } from './commands'
 
 // Livros comprados nos testes: o estoque é reposto quando fica baixo, para que as vendas
 // aprovadas em execuções anteriores (baixa no estoque, RF0053) não esgotem os livros.
@@ -24,6 +24,8 @@ import './commands'
 const BOOKS_SOLD_IN_TESTS = [1, 2, 3, 4, 5, 11];
 
 before(() => {
+  // Login do administrador usado pelos arranjos que chamam as rotas /admin (ver commands.ts)
+  cy.adminToken().then((token) => useAdminTokenForSetup(token));
   cy.replenishStock(BOOKS_SOLD_IN_TESTS);
 });
 

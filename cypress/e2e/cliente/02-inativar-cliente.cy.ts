@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 import type { SeededCustomer } from "../../support/commands";
 
-describe("RF0023 - Inativar Cliente", () => {
+describe("RF0023 - Inativar cliente", () => {
   let customer: SeededCustomer;
 
   beforeEach(() => {

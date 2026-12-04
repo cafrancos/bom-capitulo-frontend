@@ -29,7 +29,7 @@ describe("Devolução", () => {
   }
 
   // RF0041 / RN0041 - troca de toda a compra: a compra fica EM TROCA
-  describe("1.Solicitação de devolução pelo cliente", () => {
+  describe("1. Solicitação de devolução pelo cliente", () => {
 
     it("Devolver a compra inteira", () => {
       loginAsCustomer();
@@ -56,7 +56,7 @@ describe("Devolução", () => {
   });
 
   // RF0042 / RF0044 / RN0042 - autorização e recebimento: a compra fica TROCADO
-  describe("2.Autorização e recebimento da devolução pelo administrador", () => {
+  describe("2. Autorização e recebimento da devolução pelo administrador", () => {
 
     it("A compra acompanha a devolução até TROCADO", () => {
       cy.seedExchange(customer.id, order.id, { reason: "Desisti da compra" }).then((exchangeId) => {

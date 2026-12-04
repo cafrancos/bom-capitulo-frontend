@@ -1,6 +1,6 @@
 /// <reference types="cypress" />
 
-describe("RF0024- Consultar Cliente", () => {
+describe("RF0024 - Consultar cliente", () => {
 
   it("RF0024 - deve exibir os dados do cliente logado na tela Minha conta", () => {
     cy.seedCustomer({ name: "Cliente Consulta UI", gender: "Feminino" }).then((seeded) => {

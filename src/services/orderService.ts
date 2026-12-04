@@ -1,4 +1,5 @@
 import api from "./api";
+import { adminAuthHeader } from "./adminAuthService";
 import type { OrderStatus } from "../types/order/OrderStatus";
 import type { AdminOrder, CreateOrderPayload, PlacedOrder } from "../types/order/PlacedOrder";
 
@@ -64,11 +65,11 @@ export function getAdminOrderAction(status: OrderStatus): { action: AdminOrderAc
 }
 
 export const getAdminOrders = async (status?: OrderStatus): Promise<AdminOrder[]> => {
-  const response = await api.get("/admin/orders", { params: status ? { status } : {} });
+  const response = await api.get("/admin/orders", { params: status ? { status } : {}, headers: adminAuthHeader() });
   return response.data;
 };
 
 export const runAdminOrderAction = async (orderId: number, action: AdminOrderAction): Promise<AdminOrder> => {
-  const response = await api.patch(`/admin/orders/${orderId}/${action}`);
+  const response = await api.patch(`/admin/orders/${orderId}/${action}`, {}, { headers: adminAuthHeader() });
   return response.data;
 };

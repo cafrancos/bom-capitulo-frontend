@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 import type { SeededCustomer } from "../../support/commands";
 
-describe("RF0022- Alterar Cliente", () => {
+describe("RF0022 - Alterar cliente", () => {
   let customer: SeededCustomer;
 
   beforeEach(() => {
@@ -106,7 +106,8 @@ describe("RF0022- Alterar Cliente", () => {
     cy.seedAddress(customer.id, { identifierName: "Trabalho", city: "Curitiba" }).then(() => {
       cy.visit("/conta");
 
-      cy.contains("button", "Excluir").click();
+      // O cliente também tem os endereços obrigatórios de cobrança e de entrega: exclui o de Curitiba
+      cy.contains('[class*="addressCard"]', "Curitiba").contains("button", "Excluir").click();
       cy.screenshot("modal-confirmacao-exclusao");
       cy.readingPause();
 

@@ -3,6 +3,22 @@ import { adminAuthHeader } from './adminAuthService';
 import type { Customer } from '../types/customer/Customer';
 
 // Tipos
+// Endereço informado no cadastro (o nome "Cobrança" ou "Entrega" é definido pela API)
+export interface CustomerAddressData {
+  residenceType: string;
+  streetType: string;
+  street: string;
+  number: string;
+  complement?: string;
+  neighborhood: string;
+  zipCode: string;
+  city: string;
+  state: string;
+  country: string;
+  notes?: string;
+}
+
+// RN0021/RN0022/RN0026 - o cadastro leva o telefone e os endereços de cobrança e de entrega
 export interface CreateCustomerData {
   name: string;
   email: string;
@@ -11,6 +27,9 @@ export interface CreateCustomerData {
   birthDate: string;
   password: string;
   confirmPassword: string;
+  phone: { type: string; areaCode: string; number: string };
+  billingAddress: CustomerAddressData;
+  deliveryAddress: CustomerAddressData;
 }
 
 export interface UpdateCustomerData {

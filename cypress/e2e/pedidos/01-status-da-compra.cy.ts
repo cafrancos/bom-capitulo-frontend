@@ -3,7 +3,7 @@ import type { SeededCustomer, SeededOrder } from "../../support/commands";
 
 // Compra após a finalização: validação do pagamento, transporte e entrega
 // (a finalização da compra pelo checkout está em create-order.cy.ts)
-describe("Compra", () => {
+describe("Status da compra", () => {
   let customer: SeededCustomer;
   let addressId: number;
   let order: SeededOrder;
@@ -28,7 +28,7 @@ describe("Compra", () => {
 
   // RN0037 - o sistema valida a forma de pagamento após a finalização
   // RN0038 - APROVADA quando a validação tem sucesso, REPROVADA caso contrário
-  describe("1.Validação do pagamento pelo sistema", () => {
+  describe("1. Validação do pagamento pelo sistema", () => {
 
     it("O sistema aprova automaticamente o pagamento de uma compra EM PROCESSAMENTO", () => {
       cy.openAdminTab("Pedidos");
@@ -40,6 +40,8 @@ describe("Compra", () => {
       cy.adminOrderCard(order.id).screenshotCard("compra-aguardando-validacao");
       cy.readingPause();
 
+      // Validação 2 s após a compra (o padrão dos testes é 10 s), para não alongar a espera
+      cy.setSettings({ paymentValidationDelaySeconds: 2 });
       cy.waitForOrderStatus(order.id, "APPROVED");
       cy.openAdminTab("Pedidos");
       cy.adminOrderCard(order.id).within(() => {
@@ -55,6 +57,7 @@ describe("Compra", () => {
     it("O sistema reprova o pagamento quando a operadora recusa o cartão", () => {
       cy.seedCreditCard(customer.id, { brand: "Visa", cardNumber: "4111222233330000" }).then((declinedCard) => {
         cy.seedOrder(customer.id, { addressId, creditCardId: declinedCard.id }).then((rejected) => {
+          cy.setSettings({ paymentValidationDelaySeconds: 2 });
           cy.waitForOrderStatus(rejected.id, "REJECTED");
 
           // Compra reprovada mostra o motivo e não segue para entrega
@@ -81,7 +84,7 @@ describe("Compra", () => {
 
   // RF0039 - despachar compras aprovadas
   // RN0039 - status EM TRANSPORTE
-  describe("2.Despacho da compra para entrega", () => {
+  describe("2. Despacho da compra para entrega", () => {
 
     it("Despachar uma compra APROVADA", () => {
       cy.advanceOrder(order.id, "APPROVED");
@@ -104,7 +107,7 @@ describe("Compra", () => {
 
   // RF0040 - confirmar a entrega
   // RN0040 - status ENTREGUE
-  describe("3.Confirmação da entrega", () => {
+  describe("3. Confirmação da entrega", () => {
 
     it("Confirmar a entrega de uma compra EM TRANSPORTE e o cliente vê ENTREGUE", () => {
       cy.advanceOrder(order.id, "IN_TRANSIT");
@@ -132,7 +135,7 @@ describe("Compra", () => {
   });
 
   // Consulta de compras pelo administrador
-  describe("4.Consulta de compras pelo administrador", () => {
+  describe("4. Consulta de compras pelo administrador", () => {
 
     it("Filtrar as compras por status e ver os detalhes", () => {
       cy.advanceOrder(order.id, "APPROVED");
@@ -149,8 +152,8 @@ describe("Compra", () => {
       cy.adminOrderCard(order.id).within(() => {
         cy.contains("Cliente: Cliente Compra UI").should("be.visible");
         cy.contains("button", "Ver detalhes").click();
-        cy.contains("Cartão Visa **** 1111 — R$ 116,40").should("be.visible");
-        cy.contains("Subtotal: R$ 101,40 — Frete: R$ 15,00").should("be.visible");
+        cy.contains("Cartão Visa **** 1111 — R$ 117,00").should("be.visible");
+        cy.contains("Subtotal: R$ 101,40 — Frete: R$ 15,60").should("be.visible");
       });
       cy.adminOrderCard(order.id).screenshotCard("compra-filtro-status");
       cy.readingPause();

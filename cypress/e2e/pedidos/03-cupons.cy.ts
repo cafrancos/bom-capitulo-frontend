@@ -43,7 +43,7 @@ describe("Geração de cupons", () => {
   }
 
   // RF0045 - cupom de troca gerado quando o administrador confirma o recebimento dos itens
-  describe("1.Cupom de troca gerado no recebimento dos itens trocados", () => {
+  describe("1. Cupom de troca gerado no recebimento dos itens trocados", () => {
 
     it("Gerar o cupom com o valor dos itens e disponibilizá-lo ao cliente", () => {
       receiveExchangeOfOneGatsby().then((exchangeId) => {
@@ -107,15 +107,15 @@ describe("Geração de cupons", () => {
   });
 
   // RN0036 - cupom de troca com a diferença quando os cupons superam a compra
-  describe("2.Cupom de troca gerado com a diferença dos cupons", () => {
+  describe("2. Cupom de troca gerado com a diferença dos cupons", () => {
 
     it("Mostrar ao cliente e ao administrador o cupom gerado com a diferença", () => {
       cy.seedExchangeCoupon(customer.id, 150).then((couponCode) => {
-        // Compra de R$ 116,40 paga com cupom de R$ 150,00: diferença de R$ 33,60
+        // Compra de R$ 117,00 paga com cupom de R$ 150,00: diferença de R$ 33,00
         cy.seedOrder(customer.id, { addressId, creditCardId, couponCodes: [couponCode], cardAmount: 0 }).then((paid) => {
           loginAsCustomer();
           cy.visit(`/pedido/${paid.id}`);
-          cy.contains(`Cupom de troca ${couponCode} — R$ 116,40`).should("be.visible");
+          cy.contains(`Cupom de troca ${couponCode} — R$ 117,00`).should("be.visible");
           cy.contains("Cupom de troca gerado com a diferença dos cupons: TROCA-").should("be.visible");
           cy.screenshot("cupom-diferenca-cliente");
           cy.readingPause();
@@ -127,7 +127,7 @@ describe("Geração de cupons", () => {
           });
 
           customerCoupons().should((coupons: { value: number }[]) => {
-            expect(coupons.some(coupon => coupon.value === 33.6)).to.eq(true);
+            expect(coupons.some(coupon => coupon.value === 33)).to.eq(true);
           });
         });
       });
@@ -135,19 +135,20 @@ describe("Geração de cupons", () => {
   });
 
   // RN0038 - compra reprovada devolve ao cliente o cupom de troca usado
-  describe("3.Cupom devolvido quando a compra é reprovada", () => {
+  describe("3. Cupom devolvido quando a compra é reprovada", () => {
 
     it("Reprovar a compra e o cupom de troca volta a ficar disponível", () => {
       cy.seedCreditCard(customer.id, { brand: "Visa", cardNumber: "4111222233330000" }).then((declinedCard) => {
         cy.seedExchangeCoupon(customer.id, 20).then((couponCode) => {
           cy.seedOrder(customer.id, {
-            addressId, creditCardId: declinedCard.id, couponCodes: [couponCode], cardAmount: 96.4,
+            addressId, creditCardId: declinedCard.id, couponCodes: [couponCode], cardAmount: 97,
           }).then((rejected) => {
             customerCoupons().should((coupons: { code: string }[]) => {
               expect(coupons.some(coupon => coupon.code === couponCode)).to.eq(false);
             });
 
-            // O sistema reprova a compra (operadora simulada recusa o cartão final 0000)
+            // O sistema reprova a compra (operadora simulada recusa o cartão final 0000), 2 s após a compra
+            cy.setSettings({ paymentValidationDelaySeconds: 2 });
             cy.waitForOrderStatus(rejected.id, "REJECTED");
             cy.openAdminTab("Pedidos");
             cy.adminOrderCard(rejected.id).should("contain", "Reprovada").screenshotCard("cupom-devolvido-reprovacao");

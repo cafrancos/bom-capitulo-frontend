@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 import type { RegisterFormData } from "../../support/commands";
 
-describe("RF0021- Cadastrar Cliente", () => {
+describe("RF0021 - Cadastrar cliente", () => {
   function validData(overrides: Partial<RegisterFormData> = {}): RegisterFormData {
     const timestamp = Date.now();
     return {

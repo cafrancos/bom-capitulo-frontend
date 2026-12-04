@@ -35,7 +35,7 @@ describe("Troca", () => {
 
   // RF0041 - o cliente solicita a troca de um item pela visualização das compras
   // RN0041 - o pedido de troca fica EM TROCA
-  describe("1.Solicitação de troca pelo cliente", () => {
+  describe("1. Solicitação de troca pelo cliente", () => {
 
     it("Solicitar a troca de um item de uma compra ENTREGUE", () => {
       loginAsCustomer();
@@ -103,7 +103,7 @@ describe("Troca", () => {
 
   // RF0043 - o administrador visualiza os pedidos de troca
   // RF0042 - o administrador autoriza a troca: TROCA AUTORIZADA
-  describe("2.Autorização da troca pelo administrador", () => {
+  describe("2. Autorização da troca pelo administrador", () => {
 
     it("Visualizar e autorizar a troca", () => {
       exchangeOneGatsby().then((exchangeId) => {
@@ -115,7 +115,7 @@ describe("Troca", () => {
           cy.contains("Cliente: Cliente Troca UI").should("be.visible");
           cy.contains("⟲ The Great Gatsby — Qtd: 1 — R$ 32,50").should("be.visible");
           cy.contains("Motivo: Capa danificada").should("be.visible");
-          cy.contains("Cartão Visa **** 1111 — R$ 116,40").should("be.visible");
+          cy.contains("Cartão Visa **** 1111 — R$ 117,00").should("be.visible");
         });
         cy.adminExchangeCard(exchangeId).screenshotCard("troca-admin-pendente");
         cy.readingPause();
@@ -160,7 +160,7 @@ describe("Troca", () => {
 
   // RF0044 - confirmar o recebimento dos itens, informando o retorno ao estoque
   // RN0042 - o pedido de troca fica TROCADO
-  describe("3.Recebimento dos itens trocados", () => {
+  describe("3. Recebimento dos itens trocados", () => {
 
     it("Confirmar o recebimento com retorno dos itens ao estoque", () => {
       exchangeOneGatsby().then((exchangeId) => {

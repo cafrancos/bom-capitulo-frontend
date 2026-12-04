@@ -55,12 +55,14 @@ em `API_ENV_FILE`).
 
 Cenários (pasta `cypress/e2e`):
 
-- `customer-ui/`: cadastro, consulta, alteração e inativação de cliente.
-- `order-ui/`: compra, cupons, troca e devolução.
-- `entrega-20-10/`: compra com um e dois cartões, cupom promocional, cupons acima do valor, compra reprovada,
-  expiração do bloqueio do carrinho, fluxo do administrador, regras da troca e uso do cupom de troca.
 - `analise-vendas/`: gráfico por categoria, comparação, alteração do período, status considerados, acesso
   restrito ao administrador e tempo de resposta.
+- `cliente/`: cadastro, inativação, consulta e alteração do cliente.
+- `entrega-20-10/`: compra com um e dois cartões, cupom promocional, cupons acima do valor, compra reprovada,
+  expiração do bloqueio do carrinho, fluxo do administrador, regras da troca e uso do cupom de troca.
+- `pedidos/`: status da compra, criação do pedido, cupons, devolução e troca.
+
+O Cypress executa as pastas e os arquivos em ordem alfabética; os números no início dos nomes mantêm essa ordem.
 
 ## 4. Publicação (deploy)
 

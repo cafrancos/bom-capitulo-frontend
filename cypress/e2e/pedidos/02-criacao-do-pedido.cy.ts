@@ -112,7 +112,7 @@ describe("Criação de pedido", () => {
   // RF0034 - calcular frete
   // RF0035 - selecionar endereço de entrega já cadastrado
   // RF0036 - selecionar cartão de crédito já cadastrado
-  describe("2.Uma compra com endereço e cartão previamente cadastrados", () => {
+  describe("2. Uma compra com endereço e cartão previamente cadastrados", () => {
 
     // compra só com dados já cadastrados no perfil
     it("Finalizar a compra com endereço e cartão previamente cadastrados", () => {
@@ -139,7 +139,7 @@ describe("Criação de pedido", () => {
   // RF0036 - cadastrar novo cartão durante a compra, com opção de salvar no perfil
   // RN0024 - composição obrigatória do cartão de crédito
   // RN0025 - bandeiras de cartão permitidas
-  describe("3.Uma compra com novo endereço e novo cartão cadastrados durante o processo, incorporados ao perfil do cliente", () => {
+  describe("3. Uma compra com novo endereço e novo cartão cadastrados durante o processo, incorporados ao perfil do cliente", () => {
 
     //novo endereço e novo cartão salvos no perfil durante a compra
     it("Finalizar a compra com novo endereço e novo cartão incorporados ao perfil", () => {
@@ -211,7 +211,7 @@ describe("Criação de pedido", () => {
 
   // RF0036 - pagamento com mais de um cartão de crédito
   // RN0034 - valor mínimo de R$ 10,00 por cartão
-  describe("4.Pagamento com mais de um cartão de crédito, respeitando o valor mínimo de cada cartão", () => {
+  describe("4. Pagamento com mais de um cartão de crédito, respeitando o valor mínimo de cada cartão", () => {
 
     // dois cartões, cada um com R$ 10,00 ou mais
     it("Finalizar a compra pagando com dois cartões de crédito", () => {
@@ -252,7 +252,7 @@ describe("Criação de pedido", () => {
   // RN0033 - apenas um cupom promocional por compra
   // RN0034 - valor mínimo de R$ 10,00 por cartão
   // RN0035 - com cupons, restante abaixo de R$ 10,00 pago em um único cartão
-  describe("5.Pagamento com cartão de crédito e cupons, incluindo o caso de valor inferior a R$ 10,00 no cartão previsto na RN0035", () => {
+  describe("5. Pagamento com cartão de crédito e cupons, incluindo o caso de valor inferior a R$ 10,00 no cartão previsto na RN0035", () => {
 
     //Cupom promocional junto com cartões
     it("Finalizar a compra com cupom promocional e cartões de crédito", () => {
@@ -356,7 +356,7 @@ describe("Criação de pedido", () => {
 
   // RF0037 - pagamento com cupons
   // RN0036 - cupom de troca para a diferença quando os cupons superam o valor da compra
-  describe("6.Uso de cupons cujo valor supere o da compra, com a emissão de cupom de troca para a diferença", () => {
+  describe("6. Uso de cupons cujo valor supere o da compra, com a emissão de cupom de troca para a diferença", () => {
 
     // Cupons acima do valor da compra geram um cupom de troca com a diferença
     it("Emitir cupom de troca quando os cupons superam o valor da compra", () => {
@@ -386,7 +386,7 @@ describe("Criação de pedido", () => {
   });
 
   // RF0038 - finalizar compra com status EM PROCESSAMENTO
-  describe("7.O pedido finalizado foi registrado com status EM PROCESSAMENTO", () => {
+  describe("7. O pedido finalizado foi registrado com status EM PROCESSAMENTO", () => {
 
     // Após a finalização, o status da compra deve ser EM PROCESSAMENTO
     it("Deve registrar o pedido finalizado com status EM PROCESSAMENTO", () => {

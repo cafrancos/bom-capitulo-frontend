@@ -69,13 +69,49 @@ export interface StockPosition {
   available: number;
 }
 
-// Compra padrão: 2 x The Great Gatsby (R$ 32,50) + 1 x Verity (R$ 36,40) + R$ 15,00 de frete = R$ 116,40
+// Compra padrão: 2 x The Great Gatsby (R$ 32,50) + 1 x Verity (R$ 36,40) = R$ 101,40.
+// A API usa o preço do cadastro e calcula o frete: SP, R$ 10,00 + 1,4 kg x R$ 4,00 = R$ 15,60. Total: R$ 117,00
 export const SEED_ORDER_ITEMS = [
-  { bookId: 1, title: "The Great Gatsby", unitPrice: 32.5, quantity: 2 },
-  { bookId: 3, title: "Verity", unitPrice: 36.4, quantity: 1 },
+  { bookId: 1, quantity: 2 },
+  { bookId: 3, quantity: 1 },
 ];
-export const SEED_ORDER_FREIGHT = 15;
-export const SEED_ORDER_TOTAL = 116.4;
+export const SEED_ORDER_TOTAL = 117;
+
+// Endereço padrão dos clientes criados pelos testes
+const SEED_ADDRESS = {
+  residenceType: "Casa",
+  streetType: "Rua",
+  street: "Rua das Flores",
+  number: "123",
+  neighborhood: "Centro",
+  zipCode: "01001000",
+  city: "São Paulo",
+  state: "SP",
+  country: "Brasil",
+};
+
+// Pedidos, trocas, estoque, parâmetros e log de transações exigem o login do administrador na API.
+// Os arranjos de cenário que chamam essas rotas recebem o token do administrador (obtido no before
+// global de e2e.ts); uma requisição que já informa Authorization é enviada como está.
+const ADMIN_ROUTES = /\/admin\/(orders|exchanges|stock|settings|transaction-logs)(\/|\?|$)/;
+let adminTokenForSetup: string | undefined;
+
+export function useAdminTokenForSetup(token: string): void {
+  adminTokenForSetup = token;
+}
+
+Cypress.Commands.overwrite("request", (originalFn, ...args: unknown[]) => {
+  const options: Partial<Cypress.RequestOptions> =
+    typeof args[0] === "object" ? { ...(args[0] as Partial<Cypress.RequestOptions>) }
+      : args.length === 1 ? { url: args[0] as string }
+        : { method: args[0] as Cypress.HttpMethod, url: args[1] as string, body: args[2] };
+  const token = adminTokenForSetup;
+  const headers = (options.headers ?? {}) as Record<string, string>;
+  if (token && options.url && ADMIN_ROUTES.test(options.url) && !headers.Authorization) {
+    options.headers = { ...headers, Authorization: `Bearer ${token}` };
+  }
+  return originalFn(options);
+});
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -190,9 +226,11 @@ Cypress.Commands.add("readingPause", () => {
 Cypress.Commands.add("loginAsCustomer", (clientCode: string, password: string) => {
   cy.visit("/");
   cy.get("select").select("Cliente");
-  // Aguarda cada campo estar habilitado antes de digitar (a tela pode ainda estar sendo montada)
-  cy.get('input[placeholder="Código de cliente (ex:41)"]').should("be.enabled").type(clientCode);
-  cy.get('input[placeholder="Senha"]').should("be.enabled").type(password);
+  // Aguarda cada campo estar habilitado antes de digitar. Os campos de login nunca são desabilitados
+  // pela tela, mas o Cypress às vezes acusa o campo de senha como desabilitado logo após confirmar que
+  // está habilitado; por isso a digitação usa force (sem repetir a checagem de acionabilidade).
+  cy.get('input[placeholder="Código de cliente (ex:41)"]').should("be.enabled").type(clientCode, { force: true });
+  cy.get('input[placeholder="Senha"]').should("be.enabled").type(password, { force: true });
 
   // Aguarda a requisição de login terminar (sucesso ou falha) antes de seguir,
   // evitando que um cy.visit() subsequente chegue antes do sessionStorage
@@ -206,6 +244,7 @@ Cypress.Commands.add("loginAsCustomer", (clientCode: string, password: string) =
 Cypress.Commands.add("seedCustomer", (overrides = {}) => {
   const timestamp = Date.now();
   const password = (overrides.password as string) ?? "Senha@123";
+  // RN0021/RN0022/RN0026 - a API exige telefone e endereços de cobrança e de entrega no cadastro
   const payload = {
     name: "Cliente Seed",
     email: `seed_${timestamp}@email.com`,
@@ -214,6 +253,9 @@ Cypress.Commands.add("seedCustomer", (overrides = {}) => {
     birthDate: "1995-03-20",
     password,
     confirmPassword: password,
+    phone: { type: "Celular", areaCode: "11", number: "987654321" },
+    billingAddress: SEED_ADDRESS,
+    deliveryAddress: SEED_ADDRESS,
     ...overrides,
   };
 
@@ -233,28 +275,24 @@ Cypress.Commands.add("seedCustomer", (overrides = {}) => {
 });
 
 
+// Endereços de cobrança e de entrega: o cliente já é cadastrado com um de cada (seedCustomer), então
+// o seedAddress atualiza o existente com esse nome; outros nomes ("Trabalho", ...) criam um endereço novo
 Cypress.Commands.add("seedAddress", (customerId: number, overrides = {}) => {
-  const payload = {
-    identifierName: "Cobrança",
-    residenceType: "Casa",
-    streetType: "Rua",
-    street: "Rua das Flores",
-    number: "123",
-    neighborhood: "Centro",
-    zipCode: "01001000",
-    city: "São Paulo",
-    state: "SP",
-    country: "Brasil",
-    ...overrides,
-  };
+  const { identifierName = "Cobrança", ...fields } = overrides as Record<string, unknown>;
+  const api = `${Cypress.expose("apiUrl")}/customers/${customerId}/addresses`;
+  const toSeeded = (response: Cypress.Response<{ id: number; identifierName: string; city: string }>) => ({
+    id: response.body.id,
+    identifierName: response.body.identifierName,
+    city: response.body.city,
+  });
 
-  return cy
-    .request("POST", `${Cypress.expose("apiUrl")}/customers/${customerId}/addresses`, payload)
-    .then((response) => ({
-      id: response.body.id,
-      identifierName: response.body.identifierName,
-      city: response.body.city,
-    }));
+  return cy.request(api).its("body").then((addresses: { id: number; identifierName: string }[]) => {
+    const existing = addresses.find(address => address.identifierName === identifierName);
+    if (existing && (identifierName === "Cobrança" || identifierName === "Entrega")) {
+      return cy.request("PATCH", `${api}/${existing.id}`, { ...SEED_ADDRESS, ...fields }).then(toSeeded);
+    }
+    return cy.request("POST", api, { ...SEED_ADDRESS, identifierName, ...fields }).then(toSeeded);
+  });
 });
 
 
@@ -307,7 +345,6 @@ Cypress.Commands.add("seedOrder", (customerId: number, options: SeedOrderOptions
   return cy
     .request("POST", `${Cypress.expose("apiUrl")}/customers/${customerId}/orders`, {
       items: SEED_ORDER_ITEMS,
-      freight: SEED_ORDER_FREIGHT,
       addressId: options.addressId,
       couponCodes: options.couponCodes ?? [],
       cardPayments: cardAmount > 0 ? [{ creditCardId: options.creditCardId, amount: cardAmount }] : [],
@@ -421,17 +458,17 @@ Cypress.Commands.add("replenishStock", (bookIds: number[], minimum = 40) => {
   }
 });
 
-// RN0037/RN0038 - aguarda o sistema validar o pagamento (consulta a cada segundo, até 30 s)
+// RN0037/RN0038 - aguarda o sistema validar o pagamento (consulta a cada 250 ms, até 30 s)
 Cypress.Commands.add("waitForOrderStatus", (orderId: number, status: string) => {
   const check = (attemptsLeft: number): void => {
     cy.request(`${Cypress.expose("apiUrl")}/admin/orders/${orderId}`).its("body.status").then((current) => {
       if (current === status) return;
       if (attemptsLeft <= 0) throw new Error(`O pedido #${orderId} está ${current}; esperado ${status}`);
-      cy.wait(1000);
+      cy.wait(250);
       check(attemptsLeft - 1);
     });
   };
-  check(30);
+  check(120);
 });
 
 // Login pela tela e espera o catálogo terminar de carregar o carrinho e o estoque,
@@ -453,11 +490,11 @@ Cypress.Commands.add("settlePendingOrders", (bookId: number) => {
     cy.stockOf(bookId).its("blocked").then((blocked) => {
       if (blocked === 0) return;
       if (attemptsLeft <= 0) throw new Error(`Ainda há ${blocked} unidade(s) do livro ${bookId} em compras pendentes`);
-      cy.wait(1000);
+      cy.wait(250);
       check(attemptsLeft - 1);
     });
   };
-  check(20);
+  check(80);
   cy.setSettings({ paymentValidationDelaySeconds: 10 });
 });
 
